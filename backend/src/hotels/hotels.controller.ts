@@ -166,7 +166,23 @@ export class HotelsController {
   ) {
     return this.hotelsService.getAvailabilityView(id, query.from, query.to, user);
   }
-
+  @Roles(Role.HotelModerator)
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary: 'HTL-03, HTL-05, HTL-06: all rooms of my hotel (active and inactive) with their date ranges',
+  })
+  @ApiParam(HOTEL_ID)
+  @ApiOkResponse({
+    description: 'Every room, sorted by room number, with availabilityRanges and blockedRanges (each with its _id)',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid hotel id' })
+  @ApiUnauthorizedResponse(NOT_LOGGED_IN)
+  @ApiForbiddenResponse(NOT_YOUR_HOTEL)
+  @ApiNotFoundResponse({ description: 'Hotel not found' })
+  @Get(':id/rooms')
+  listRooms(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.hotelsService.listRooms(id, user);
+  }
   @Roles(Role.HotelModerator)
   @ApiCookieAuth()
   @ApiOperation({ summary: 'HTL-03: add a room (room number must be unique in the hotel)' })
