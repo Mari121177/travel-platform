@@ -1180,3 +1180,26 @@ How the output was used:
 - Implemented the landing page, login, register, profile (edit, password change, deactivation) and admin accounts/reports, including suspend/reactivate/reset-password and create-moderator.
 - Verified with npm run build, npm run lint, npm run typecheck, and live proxy tests for login, cookies, refresh, logout, admin accounts, reports, notifications and reference data.
 ================================================
+================================================
+Date: 2026-11-28
+Student: Maya
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-20, HTL-21
+Category: Code generation
+Prompt:
+Using the foundation files (API client, auth provider, UI components, route guard) and the backend Swagger endpoints, write the Milestone 2 frontend for hotel booking: the booking page linked from the hotel details page (/hotel-bookings/new with hotelId, roomIds, dates, guests), my reservations list with upcoming/past/cancelled tabs, and the reservation details page with the hold countdown, link to checkout and cancellation with a refund preview. Use only the shared components and native fetch, with loading, error and empty states.
+How the output was used:
+Used the generated pages and components as the base of app/(user)/hotel-bookings/**, components/hotel-bookings/** and lib/hotel-bookings/**. I adjusted them to the real project (import paths, component props, hotel response fields) and tested the flows in the browser against the backend.
+================================================
+
+================================================
+Date: 2026-11-28
+Student: Maya
+Tool: Claude
+Related Requirement: HTL-16
+Category: Debugging
+Prompt:
+In the booking form, when I type a number in the Adults field a zero stays in front of it (typing 3 shows 03). Find the cause and fix it.
+How the output was used:
+The number input was controlled and forced 0 when emptied, so the next digit was appended to it. Replaced it with a text field that keeps its own text, strips leading zeros and accepts only digits, and checked that typing, clearing and leaving the field behave correctly.
+================================================
