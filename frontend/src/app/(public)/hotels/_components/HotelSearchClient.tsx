@@ -183,9 +183,12 @@ export function HotelSearchClient() {
 
   // 3. Run the search whenever the URL has a search in it
   useEffect(() => {
-    const p = new URLSearchParams(queryString);
-    if (!p.get("checkIn") || !p.get("checkOut")) {
+       const p = new URLSearchParams(queryString);
+    // No complete search in the URL (no dates, or no city/country): show the start state
+    if (!p.get("checkIn") || !p.get("checkOut") || (!p.get("cityId") && !p.get("countryCode"))) {
       setResult(null);
+      setLoading(false);
+      setError(null);
       return;
     }
     let cancelled = false; // ignore old answers if the user searches again quickly

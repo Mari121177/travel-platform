@@ -237,10 +237,8 @@ export function HotelDetailsClient() {
       </div>
 
       {/* ---------- Free rooms for the dates (HTL-15) ---------- */}
-      <RoomPicker hotelId={hotel._id} />
-
+      <RoomPicker key={`rooms-${hotel._id}`} hotelId={hotel._id} />
       {/* ---------- Reviews (HTL-24) ---------- */}
-      <HotelReviews hotelId={hotel._id} />
-    </div>
+      <HotelReviews key={`reviews-${hotel._id}`} hotelId={hotel._id} />    </div>
   );
 }

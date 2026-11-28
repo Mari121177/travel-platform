@@ -62,8 +62,10 @@ export function RoomPicker({ hotelId }: { hotelId: string }) {
   // Load the free rooms whenever the URL has both dates
   useEffect(() => {
     setSelected([]);
-    if (!urlCheckIn || !urlCheckOut) {
+       if (!urlCheckIn || !urlCheckOut) {
       setResult(null);
+      setLoading(false);
+      setError(null);
       return;
     }
     let cancelled = false;
