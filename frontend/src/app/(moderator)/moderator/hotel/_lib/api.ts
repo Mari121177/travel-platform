@@ -119,3 +119,17 @@ export function addDaysIso(date: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+// ---------- HTL-04, HTL-06: add an open (available) or blocked date range to a room ----------
+
+export type RangeKind = "available" | "blocked";
+
+export interface NewRangeInput {
+  kind: RangeKind;
+  start: string; // first night, YYYY-MM-DD
+  end: string; // last night (inclusive), YYYY-MM-DD
+}
+
+export function addRoomRange(hotelId: string, roomId: string, input: NewRangeInput) {
+  return api.post<unknown>(`/hotels/${hotelId}/rooms/${roomId}/availability`, input);
+}
