@@ -1180,3 +1180,43 @@ How the output was used:
 - Implemented the landing page, login, register, profile (edit, password change, deactivation) and admin accounts/reports, including suspend/reactivate/reset-password and create-moderator.
 - Verified with npm run build, npm run lint, npm run typecheck, and live proxy tests for login, cookies, refresh, logout, admin accounts, reports, notifications and reference data.
 ================================================
+
+Date: 2026-11-27
+Student: Hana
+Tool: Claude
+Related Requirement: HTL-02, HTL-11, HTL-12, HTL-15, HTL-24
+
+Prompt:
+Read the team's frontend foundation and help me build the public hotel search
+and hotel details pages using the shared API client and UI components, and
+explain each file and what each part does step by step; change the
+city/country dropdowns to a typeable destination box.
+
+How the output was used:
+Used as the base for /hotels and /hotels/[id]. Placed the files in my own route
+folder, tested search, filters, sorting, validation, room selection, the Book
+link agreed with Maya and the not-found/error states in the browser, and ran
+lint and build before opening the PR. After Mariam's review, fixed the loading
+state when the URL has no complete search and reset the reviews and selected
+rooms when switching hotels.
+================================================
+
+Date: 2026-11-28
+Student: Hana
+Tool: Claude
+Related Requirement: HTL-01, HTL-03, HTL-04, HTL-06, HTL-08, HTL-09, HTL-10, GEN-08
+
+Prompt:
+Help me build the hotel moderator pages (dashboard, hotel profile and policies,
+availability calendar with open/block dates, add-room form) on top of the
+foundation, matching my backend DTOs and error codes, and explain each file
+and what each part does step by step.
+
+How the output was used:
+Used as the base for the /moderator/hotel pages. Tested each page as the hotel
+moderator: saving the profile and policies, photo upload limits, duplicate
+cancellation tiers, blocking and opening date ranges (including the 409 overlap
+error), and adding a room (including the duplicate room number error). Changed
+"Undo" to "Discard changes", fixed a duplicate React key found while testing,
+and made the dashboard checklist look a month ahead. Used the calendar to find
+that room 101 had been deactivated during testing and reopened its dates.
