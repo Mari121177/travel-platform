@@ -74,3 +74,48 @@ export function getCountries() {
 export function getCities() {
   return api.get<ListResponse<ReferenceCity>>("/reference/cities");
 }
+
+// ---------- HTL-08: status of every room per night ----------
+
+export type NightStatus = "Available" | "Booked" | "Blocked";
+
+export interface RoomNight {
+  date: string; // YYYY-MM-DD
+  status: NightStatus;
+  reference?: string; // booking reference when Booked
+  bookingStatus?: string; // e.g. "Confirmed" or "Pending Payment"
+}
+
+export interface RoomAvailability {
+  roomId: string;
+  roomNumber: string;
+  type: string;
+  isActive: boolean;
+  nights: RoomNight[];
+}
+
+export interface AvailabilityView {
+  hotelId: string;
+  from: string;
+  to: string;
+  rooms: RoomAvailability[];
+}
+
+// from/to are both nights to show (inclusive), at most 31 nights
+export function getAvailabilityView(hotelId: string, from: string, to: string) {
+  return api.get<AvailabilityView>(`/hotels/${hotelId}/availability`, { query: { from, to } });
+}
+
+// ---------- Date helpers (YYYY-MM-DD, no time zones) ----------
+
+export function todayIso(): string {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+
+export function addDaysIso(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
