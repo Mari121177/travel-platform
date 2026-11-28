@@ -133,3 +133,23 @@ export interface NewRangeInput {
 export function addRoomRange(hotelId: string, roomId: string, input: NewRangeInput) {
   return api.post<unknown>(`/hotels/${hotelId}/rooms/${roomId}/availability`, input);
 }
+
+// ---------- HTL-03: add a room ----------
+
+export interface RoomInput {
+  roomNumber: string; // unique in the hotel, max 20 characters
+  type: string; // e.g. "Single", "Double", "Suite"
+  beds: number; // whole number, at least 1
+  maxOccupancy: number; // whole number, at least 1
+  pricePerNight: number; // more than 0
+}
+
+export interface CreatedRoom extends RoomInput {
+  _id: string;
+  hotelId: string;
+  isActive: boolean;
+}
+
+export function createRoom(hotelId: string, input: RoomInput) {
+  return api.post<CreatedRoom>(`/hotels/${hotelId}/rooms`, input);
+}
