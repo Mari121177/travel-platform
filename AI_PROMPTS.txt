@@ -1240,6 +1240,29 @@ and tested opening a flight from the results and going back with the same search
 ================================================
 ================================================
 Date: 2026-11-28
+Student: Mariam
+Tool: OpenCode
+Related Requirement: GEN-14, GEN-17
+Category: Design system, implementation, verification
+Prompt:
+Apply the approved white-and-purple palette to the shared frontend design tokens without renaming component classes.
+How the output was used:
+Updated the Tailwind brand/accent/canvas/line/ink tokens, themeColor, shared Button variants, table surfaces and footers. Verified the compiled CSS values and ran lint/build. Documented the palette and common classes in frontend/README.md for the team.
+================================================
+================================================
+Date: 2026-11-28
+Student: Mariam
+Tool: OpenCode
+Related Requirement: Milestone 2 integration (FLT-05, FLT-06, PAY-03, HTL-02, HTL-11, HTL-12, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, FLT-11, FLT-12, FLT-15, FLT-17)
+Category: Code review, integration, testing
+Prompt:
+Review the open teammate PRs against the PDF requirements, verify the API contracts, run lint/typecheck/build in read-only temporary copies, and merge only PRs that match the backend.
+How the output was used:
+Reviewed and merged the backend fixes for payments, flights and hotel bookings, the reference-data endpoints, the frontend foundation, and the hotel and flight public pages after verification. Requested changes on the hotel-booking PR for the AI log conflict, refund status on the details page, missing guest summary in the list, and the cancellation-quote guard. No teammate branch was edited during review.
+================================================
+================================================
+================================================
+Date: 2026-11-28
 Student: Ghada Haitham
 Tool: Claude
 Related Requirement: GEN-07, ACC-17, GEN-05, GEN-16
