@@ -1181,6 +1181,86 @@ How the output was used:
 - Verified with npm run build, npm run lint, npm run typecheck, and live proxy tests for login, cookies, refresh, logout, admin accounts, reports, notifications and reference data.
 ================================================
 ================================================
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-11, FLT-12, FLT-17, GEN-06
+Category: TypeScript types and display helpers
+I am building the /flights pages in Next.js against my merged flight search and details endpoints. 
+Read the backend DTOs for GET /api/flights/search, GET /api/flights/:id and GET /api/airports 
+and give me matching TypeScript types (including the optional return leg and the "No flights found" message), 
+and small helpers that format duration and read the airport-local time and date from the ISO strings without converting to the browser time zone.
+How the output was used: Created types.ts and format.ts from the suggested types and helpers after comparing the field names with the backend DTOs; the pages use the *Local fields for display (GEN-06).
+================================================
+================================================
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-11, FLT-02
+Category: Airport search input
+Using the shared Input component and fetch client, can you help me write the airport search input for the flight search form: 
+debounce the search against GET /api/airports?q=, abort stale requests, show loading, error and "No airports found"
+states in the dropdown, close on outside click, and make the value the chosen IATA code only, so typed text counts as not chosen.
+How the output was used: Added AirportPicker.tsx, changed the dropdown border and hover classes to the project's colour tokens, and tested typing in both fields in the browser.
+================================================
+================================================
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-11, FLT-12, GEN-16
+Category: Search form and validation
+How do I make a search form for /flights? I want to include one-way and round-trip options, two airport pickers, date fields, 
+adults/children/infants counts and a cabin select, using only the shared UI components, and validate listed airports, different origin and destination, no past departure, 
+return not before departure, at least one adult and infants not above adults. 
+After testing, I asked for these changes: let me clear the count fields while typing, with children and infants defaulting back to 0 and adults to 1 
+when the field loses focus, and let me type a date in one go as DD/MM/YYYY with a calendar button.
+How the output was used: Created SearchForm.tsx and DateField.tsx and applied the follow-up edits; I tested the validation messages, the empty-field behaviour of the counts and the typed and calendar date entry in the browser.
+================================================
+================================================
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-12, FLT-15, GEN-05, GEN-16
+Category: Results page with URL state
+I want to make /flights so the search, sort (price, duration, departure time), min/max price and page all live in the URL query string and drive a fetch to GET /api/flights/search. 
+Show skeleton cards while loading, an error state with retry, a "No flights found" state, separate outbound and return lists for round trips, 
+a flight card with local times and cabin badges, and the shared Pagination using the larger of the two total page counts.
+How the output was used: I created the files and replaced the placeholder page. I added 12 test flights with cabins in MongoDB 
+so there were 13 flights on CAI to DXB, and checked sorting, the price filter, page 2, and that a refresh keeps the same page and sort.
+================================================
+================================================
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-17, GEN-06
+Category: Flight details page
+How do I build a flight details page showing times, cabins, baggage and the cancellation policy, with loading, error and not-found states?
+How the output was used: I created the component and page, applied the back-navigation fix, 
+and tested opening a flight from the results and going back with the same search, sort and page.
+================================================
+================================================
+Date: 2026-11-28
+Student: Mariam
+Tool: OpenCode
+Related Requirement: GEN-14, GEN-17
+Category: Design system, implementation, verification
+Prompt:
+Apply the approved white-and-purple palette to the shared frontend design tokens without renaming component classes.
+How the output was used:
+Updated the Tailwind brand/accent/canvas/line/ink tokens, themeColor, shared Button variants, table surfaces and footers. Verified the compiled CSS values and ran lint/build. Documented the palette and common classes in frontend/README.md for the team.
+================================================
+================================================
+Date: 2026-11-28
+Student: Mariam
+Tool: OpenCode
+Related Requirement: Milestone 2 integration (FLT-05, FLT-06, PAY-03, HTL-02, HTL-11, HTL-12, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, FLT-11, FLT-12, FLT-15, FLT-17)
+Category: Code review, integration, testing
+Prompt:
+Review the open teammate PRs against the PDF requirements, verify the API contracts, run lint/typecheck/build in read-only temporary copies, and merge only PRs that match the backend.
+How the output was used:
+Reviewed and merged the backend fixes for payments, flights and hotel bookings, the reference-data endpoints, the frontend foundation, and the hotel and flight public pages after verification. Requested changes on the hotel-booking PR for the AI log conflict, refund status on the details page, missing guest summary in the list, and the cancellation-quote guard. No teammate branch was edited during review.
+================================================
+================================================
 Date: 2026-11-28
 Student: Maya
 Tool: Claude
@@ -1191,15 +1271,14 @@ Using the foundation files (API client, auth provider, UI components, route guar
 How the output was used:
 Used the generated pages and components as the base of app/(user)/hotel-bookings/**, components/hotel-bookings/** and lib/hotel-bookings/**. I adjusted them to the real project (import paths, component props, hotel response fields) and tested the flows in the browser against the backend.
 ================================================
-
 ================================================
-Date: 2026-11-28
+Date: 2026-11-29
 Student: Maya
 Tool: Claude
-Related Requirement: HTL-16
+Related Requirement: requirements PAY-03, HTL-20, HTL-21
 Category: Debugging
 Prompt:
-In the booking form, when I type a number in the Adults field a zero stays in front of it (typing 3 shows 03). Find the cause and fix it.
+Fix conflicts
 How the output was used:
-The number input was controlled and forced 0 when emptied, so the next digit was appended to it. Replaced it with a text field that keeps its own text, strips leading zeros and accepts only digits, and checked that typing, clearing and leaving the field behave correctly.
+Changed files: BookingDetails.tsx, BookingList.tsx, NewBookingForm.tsx, lib/hotel-bookings/format.ts, lib/hotel-bookings/types.ts, plus the new RefundStatus.tsx.
 ================================================
