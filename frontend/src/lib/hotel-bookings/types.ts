@@ -96,3 +96,11 @@ export interface HotelSummary {
   checkOutTime?: string;
   cancellationTiers?: CancellationTier[];
 }
+
+// GET /api/bookings/hotel/:id/refund (payments module). 404 means the reservation has no refund.
+export interface RefundInfo {
+  id?: string;
+  _id?: string;
+  status?: string; // Pending | Refunded | Failed
+  amount?: number;
+}

@@ -130,6 +130,7 @@ interface Validation {
 
 const MAX_CHILD_AGE = 17;
 const DEFAULT_CHILD_AGE = 5;
+const MAX_CHILDREN_PER_ROOM = 10; // the backend accepts at most 10 child ages per room
 const AGE_OPTIONS = Array.from({ length: MAX_CHILD_AGE + 1 }, (_, age) => age);
 
 /** Every room starts with one adult; the optional guests count from the link is spread over the rooms. */
@@ -167,6 +168,9 @@ function validateGuests(rooms: AvailableRoom[], guests: Record<string, RoomGuest
     if (headcount < 1) errors.push("Add at least one guest to this room.");
     if (headcount > room.maxOccupancy) {
       errors.push(`This room allows at most ${plural(room.maxOccupancy, "guest")}.`);
+    }
+    if (current.childrenAges.length > MAX_CHILDREN_PER_ROOM) {
+      errors.push(`At most ${MAX_CHILDREN_PER_ROOM} children per room.`);
     }
     if (errors.length > 0) byRoom[room.roomId] = errors;
   }
@@ -357,7 +361,10 @@ function BookingEditor({ params, availability, hotel, backToHotel }: BookingEdit
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={headcount >= room.maxOccupancy}
+                    disabled={
+                      headcount >= room.maxOccupancy ||
+                      current.childrenAges.length >= MAX_CHILDREN_PER_ROOM
+                    }
                     onClick={() =>
                       change(room.roomId, (c) => ({
                         ...c,
@@ -369,6 +376,9 @@ function BookingEditor({ params, availability, hotel, backToHotel }: BookingEdit
                   </Button>
                   <p className="text-sm text-slate-500">
                     {headcount} of {room.maxOccupancy} guests
+                    {current.childrenAges.length >= MAX_CHILDREN_PER_ROOM
+                      ? ` · up to ${MAX_CHILDREN_PER_ROOM} children per room`
+                      : ""}
                   </p>
                 </div>
 

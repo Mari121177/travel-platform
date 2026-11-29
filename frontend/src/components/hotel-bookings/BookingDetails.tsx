@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -30,6 +30,7 @@ import { isValidMongoId } from "@/lib/validation";
 import { BookingStatusBadge } from "./BookingStatusBadge";
 import { CancellationPolicy } from "./CancellationPolicy";
 import { HoldCountdown } from "./HoldCountdown";
+import { RefundStatus } from "./RefundStatus";
 
 export interface BookingDetailsProps {
   id: string;
@@ -97,22 +98,38 @@ function Details({
 
   const [cancelOpen, setCancelOpen] = useState(false);
   const [quote, setQuote] = useState<CancellationQuote | null>(null);
+  const [quoteErrors, setQuoteErrors] = useState<string[] | null>(null);
   const [cancelErrors, setCancelErrors] = useState<string[] | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const quoteRequest = useRef(0);
 
   async function openCancel() {
-    setCancelOpen(true);
+    const request = ++quoteRequest.current;
     setQuote(null);
+    setQuoteErrors(null);
     setCancelErrors(null);
+    setCancelOpen(true);
     try {
-      setQuote(await api.get<CancellationQuote>(`/hotel-bookings/${booking._id}/cancellation-quote`));
+      const result = await api.get<CancellationQuote>(
+        `/hotel-bookings/${booking._id}/cancellation-quote`,
+      );
+      if (quoteRequest.current === request) setQuote(result);
     } catch (error) {
-      setCancelErrors(getErrorMessages(error));
+      if (quoteRequest.current !== request) return;
+      // Never let the user confirm without seeing the refund: close the dialog and offer a retry.
+      setCancelOpen(false);
+      setQuoteErrors(getErrorMessages(error));
     }
   }
 
+  function closeCancel() {
+    quoteRequest.current += 1; // ignore a quote that is still on its way
+    setCancelOpen(false);
+  }
+
   async function confirmCancel() {
+    if (!quote) return; // the dialog keeps the button disabled until the quote is loaded
     setCancelling(true);
     setCancelErrors(null);
     try {
@@ -139,6 +156,19 @@ function Details({
       {notice && (
         <Alert variant="success" onDismiss={() => setNotice(null)}>
           {notice}
+        </Alert>
+      )}
+
+      {quoteErrors && (
+        <Alert variant="error" title="We could not check your refund" onDismiss={() => setQuoteErrors(null)}>
+          {quoteErrors.map((message) => (
+            <p key={message}>{message}</p>
+          ))}
+          <div className="mt-3">
+            <Button size="sm" variant="outline" onClick={openCancel}>
+              Try again
+            </Button>
+          </div>
         </Alert>
       )}
 
@@ -230,11 +260,16 @@ function Details({
               </div>
 
               {status === "Cancelled" && (
-                <p className="text-slate-600">
-                  {booking.refundAmount && booking.refundAmount > 0
-                    ? `Refund: ${formatCurrency(booking.refundAmount)} (${booking.refundPercent ?? 0}%).`
-                    : "No refund applied."}
-                </p>
+                <div className="space-y-2 border-t border-line pt-3">
+                  <p className="text-slate-600">
+                    {booking.refundAmount && booking.refundAmount > 0
+                      ? `Refund: ${formatCurrency(booking.refundAmount)} (${booking.refundPercent ?? 0}%).`
+                      : "No refund applied."}
+                  </p>
+                  {booking.refundAmount !== null && booking.refundAmount > 0 && (
+                    <RefundStatus bookingId={booking._id} />
+                  )}
+                </div>
               )}
 
               {canCancel(booking) && (
@@ -273,7 +308,7 @@ function Details({
 
       <ConfirmDialog
         open={cancelOpen}
-        onClose={() => setCancelOpen(false)}
+        onClose={closeCancel}
         onConfirm={confirmCancel}
         title="Cancel this reservation?"
         description={
@@ -281,14 +316,12 @@ function Details({
             ? quote.refundAmount > 0
               ? `You will get ${formatCurrency(quote.refundAmount)} back (${quote.refundPercent}% of ${formatCurrency(quote.totalPrice)}). The rooms are released and this cannot be undone.`
               : "No refund applies at this point under the hotel policy. The rooms are released and this cannot be undone."
-            : cancelErrors
-              ? "We could not work out your refund."
-              : "Checking your refund..."
+            : "Checking your refund..."
         }
         confirmLabel="Cancel reservation"
         cancelLabel="Keep reservation"
         variant="danger"
-        loading={cancelling || (quote === null && cancelErrors === null)}
+        loading={cancelling || quote === null}
       >
         {cancelErrors && (
           <Alert variant="error">

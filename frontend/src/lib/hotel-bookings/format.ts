@@ -97,3 +97,14 @@ export function describeGuests(
   const ages = room.childrenAges.map((age) => (age === 0 ? "under 1" : String(age)));
   return `${adults}, ${plural(room.childrenAges.length, "child", "children")} (ages ${ages.join(", ")})`;
 }
+
+/** Total guests over all rooms of a reservation, for example "3 adults, 1 child". */
+export function summarizeGuests(
+  rooms: Pick<BookedRoom, "adults" | "childrenAges">[],
+): string {
+  const adults = rooms.reduce((sum, room) => sum + room.adults, 0);
+  const children = rooms.reduce((sum, room) => sum + room.childrenAges.length, 0);
+  return children > 0
+    ? `${plural(adults, "adult")}, ${plural(children, "child", "children")}`
+    : plural(adults, "adult");
+}

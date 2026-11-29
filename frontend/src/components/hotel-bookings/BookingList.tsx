@@ -15,6 +15,7 @@ import {
   formatStayDate,
   isHoldActive,
   plural,
+  summarizeGuests,
 } from "@/lib/hotel-bookings/format";
 import type {
   BookingGroup,
@@ -141,7 +142,11 @@ function BookingCard({ booking }: { booking: HotelBooking }) {
           <h2 className="text-base font-semibold text-ink">{booking.hotelName}</h2>
           <p className="mt-1 text-sm text-slate-600">
             {formatStayDate(booking.checkIn)} to {formatStayDate(booking.checkOut)} ·{" "}
-            {plural(booking.nights, "night")} · {plural(booking.rooms.length, "room")}
+            {plural(booking.nights, "night")}
+          </p>
+          <p className="mt-1 text-sm text-slate-600">
+            {plural(booking.rooms.length, "room")} ({booking.rooms.map((room) => room.roomNumber).join(", ")}) ·{" "}
+            {summarizeGuests(booking.rooms)}
           </p>
           {booking.reference && (
             <p className="mt-1 text-xs text-slate-500">Reference {booking.reference}</p>
