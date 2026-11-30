@@ -1260,3 +1260,25 @@ Review the open teammate PRs against the PDF requirements, verify the API contra
 How the output was used:
 Reviewed and merged the backend fixes for payments, flights and hotel bookings, the reference-data endpoints, the frontend foundation, and the hotel and flight public pages after verification. Requested changes on the hotel-booking PR for the AI log conflict, refund status on the details page, missing guest summary in the list, and the cancellation-quote guard. No teammate branch was edited during review.
 ================================================
+================================================
+Date: 2026-11-28
+Student: Maya
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-20, HTL-21
+Category: Code generation
+Prompt:
+Using the foundation files (API client, auth provider, UI components, route guard) and the backend Swagger endpoints, write the Milestone 2 frontend for hotel booking: the booking page linked from the hotel details page (/hotel-bookings/new with hotelId, roomIds, dates, guests), my reservations list with upcoming/past/cancelled tabs, and the reservation details page with the hold countdown, link to checkout and cancellation with a refund preview. Use only the shared components and native fetch, with loading, error and empty states.
+How the output was used:
+Used the generated pages and components as the base of app/(user)/hotel-bookings/**, components/hotel-bookings/** and lib/hotel-bookings/**. I adjusted them to the real project (import paths, component props, hotel response fields) and tested the flows in the browser against the backend.
+================================================
+================================================
+Date: 2026-11-29
+Student: Maya
+Tool: Claude
+Related Requirement: requirements PAY-03, HTL-20, HTL-21
+Category: Debugging
+Prompt:
+Fix conflicts
+How the output was used:
+Changed files: BookingDetails.tsx, BookingList.tsx, NewBookingForm.tsx, lib/hotel-bookings/format.ts, lib/hotel-bookings/types.ts, plus the new RefundStatus.tsx.
+================================================
