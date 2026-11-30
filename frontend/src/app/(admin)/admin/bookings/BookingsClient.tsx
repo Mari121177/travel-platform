@@ -14,7 +14,7 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { api } from "@/lib/api/client";
 import { getErrorMessages } from "@/lib/api/errors";
-import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
+import { formatCurrency, formatDateTime } from "@/lib/utils";
 
 type BookingStatus =
   | "PendingPayment"
@@ -90,6 +90,17 @@ const STATUSES: { value: BookingStatus; label: string; variant: BadgeVariant }[]
 
 // the backend only allows pages 1 to 10 for this list
 const MAX_PAGES = 10;
+
+// The admin endpoint returns UTC instants only (no airport time zone),
+// so flight times are labelled UTC instead of showing a browser-local time (GEN-06).
+function formatUtc(iso: string): string {
+  const formatted = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(new Date(iso));
+  return `${formatted} UTC`;
+}
 
 export function BookingsClient() {
   const [page, setPage] = useState(1);
@@ -226,12 +237,14 @@ export function BookingsClient() {
         <div className="hidden lg:block" />
         <Input
           label="Travel from"
+          hint="Flights: UTC departure date"
           type="date"
           value={draft.travelFrom}
           onChange={(event) => setField("travelFrom", event.target.value)}
         />
         <Input
           label="Travel to"
+          hint="Flights: UTC departure date"
           type="date"
           value={draft.travelTo}
           onChange={(event) => setField("travelTo", event.target.value)}
@@ -254,8 +267,7 @@ export function BookingsClient() {
           <div>
             <h2 className="text-base font-semibold text-ink">All bookings</h2>
             <p className="text-sm text-slate-500">
-              Newest first, 10 per page. Flight times are shown in your browser&apos;s
-              time zone.
+              Newest first, 10 per page. Flight departure times are in UTC.
             </p>
           </div>
           {loading && data && (
@@ -324,8 +336,10 @@ export function BookingsClient() {
                             {booking.airlineName} {booking.flightNumber}
                           </p>
                           <p className="text-xs text-slate-500">
-                            {booking.origin} → {booking.destination} ·{" "}
-                            {formatDate(booking.departureTime)}
+                            {booking.origin} → {booking.destination}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Departs {formatUtc(booking.departureTime)}
                           </p>
                         </>
                       ) : (

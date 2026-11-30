@@ -39,13 +39,18 @@ export function ProvidersClient() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
 
   function validateId(): boolean {
-    if (!isValidMongoId(providerId)) {
-      setIdError("Enter the provider's 24-character id");
-      return false;
-    }
-    setIdError(null);
-    return true;
+  const value = providerId.trim();
+  if (!value) {
+    setIdError("A provider id is required");
+    return false;
   }
+  if (!isValidMongoId(value)) {
+    setIdError("Enter a valid 24-character provider id");
+    return false;
+  }
+  setIdError(null);
+  return true;
+}
 
   async function run(action: Action) {
     setLoading(true);
@@ -118,9 +123,9 @@ export function ProvidersClient() {
             <option value="airline">Airline</option>
           </Select>
           <Input
-            label="Provider id"
+            label="Provider id (required)"
             placeholder="24-character id of the hotel or airline"
-            hint="A list of providers is not available yet, so paste the id."
+            hint="Required. There is no provider list yet, so paste the id of the hotel or airline you want to change."
             value={providerId}
             onChange={(event) => setProviderId(event.target.value)}
             error={idError}
