@@ -1262,6 +1262,45 @@ Reviewed and merged the backend fixes for payments, flights and hotel bookings, 
 ================================================
 ================================================
 Date: 2026-11-28
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: GEN-07, ACC-17, GEN-05, GEN-16
+Category: Admin list pages
+Read the backend code for GET /api/admin/audit-logs and GET /api/admin/bookings, 
+then help me implement two pages in the style of the Accounts page. Audit logs: newest first, 10 per page, filter by action and target id. 
+Bookings: flights and hotels together, filter by type, status, booking dates and travel dates, with the backend's 10-page limit. 
+Both need loading, error and empty states.
+How the output was used: Created page.tsx and a client component for each page. 
+I compared the fields and filters with the backend DTOs, and checked the code with typecheck, lint and build. 
+I could not test them in the browser because I did not have an admin login.
+================================================
+================================================
+Date: 2026-11-28
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: ACC-15
+Category: Admin provider deactivation
+The backend only has deactivate and reactivate endpoints for providers (by id) and no list. 
+I want to make a providers page where the admin picks hotel or airline and enters the id, with a confirmation before deactivating, 
+the backend's result and errors shown, and a short list of changes made in the session.
+How the output was used: Created the page and client component using the shared ConfirmDialog, Alert and form components. 
+I checked it with typecheck, lint and build; it is not tested in the browser (no admin login). 
+I noted the missing list endpoint in the PR.
+================================================
+================================================
+Date: 2026-11-28
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: BON-01, ACC-17
+Category: Admin analytics (bonus)
+Using GET /api/admin/analytics, build a page with a date range and 7, 30 and 90 day presets, summary tiles 
+(bookings, revenue, providers) and a per-provider table with a plain-Tailwind revenue share bar, since chart libraries are not allowed. 
+Send the end date as the end of its day.
+How the output was used: I created the page and client component, and checked them with typecheck, lint and build. 
+They are not tested in the browser (no admin login).
+================================================
+================================================
+Date: 2026-11-28
 Student: Maya
 Tool: Claude
 Related Requirement: HTL-16, HTL-18, HTL-20, HTL-21

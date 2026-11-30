@@ -1,12 +1,10 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { ProvidersClient } from "./ProvidersClient";
+
+export const metadata: Metadata = {
+  title: "Providers",
+};
 
 export default function AdminProvidersPage() {
-  return (
-    <RoutePlaceholder
-      title="Providers"
-      owner="Ghada"
-      requirements={["ACC-15"]}
-      description="Deactivate and reactivate hotels or airlines, with confirmation and the affected-parties notification handled by the backend."
-    />
-  );
+  return <ProvidersClient />;
 }
