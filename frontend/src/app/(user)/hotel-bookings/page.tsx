@@ -1,12 +1,14 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import { BookingList } from "@/components/hotel-bookings/BookingList";
+import { PageHeader } from "@/components/layout/PageHeader";
 
 export default function HotelBookingsPage() {
   return (
-    <RoutePlaceholder
-      title="My hotel reservations"
-      owner="Maya"
-      requirements={["HTL-20", "GEN-05", "GEN-04"]}
-      description="Show upcoming, past and cancelled hotel reservations with reference, hotel, rooms, dates, guests, total and status."
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="My hotel reservations"
+        description="Your upcoming, past and cancelled stays."
+      />
+      <BookingList />
+    </div>
   );
 }
