@@ -1321,3 +1321,14 @@ Fix conflicts
 How the output was used:
 Changed files: BookingDetails.tsx, BookingList.tsx, NewBookingForm.tsx, lib/hotel-bookings/format.ts, lib/hotel-bookings/types.ts, plus the new RefundStatus.tsx.
 ================================================
+================================================
+Date: 2026-12-01
+Student: Maya
+Tool: Claude
+Related Requirement: HTL-22, HTL-23
+Category: Code generation
+Prompt:
+Help me to do frontend for hotel reviews and the hotel moderator reservations view: the reviews pages (list of completed stays, create, edit and delete a review with a star rating, show the hotel reply) and the moderator page listing the reservations of the assigned hotel with the guest, a status filter and pagination, using the shared components and the real API.
+How the output was used:
+Used the generated pages and components as the base of app/(user)/reviews, app/(moderator)/moderator/hotel-reservations, components/hotel-bookings and lib/hotel-bookings, then tested every flow in the browser against the backend with a user and a hotel moderator account.
+================================================
