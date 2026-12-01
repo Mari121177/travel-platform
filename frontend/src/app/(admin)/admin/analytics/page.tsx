@@ -1,12 +1,10 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { AnalyticsClient } from "./AnalyticsClient";
+
+export const metadata: Metadata = {
+  title: "Analytics",
+};
 
 export default function AdminAnalyticsPage() {
-  return (
-    <RoutePlaceholder
-      title="Analytics"
-      owner="Ghada"
-      requirements={["BON-01", "ACC-17"]}
-      description="Show bookings and revenue per provider over a selected period."
-    />
-  );
+  return <AnalyticsClient />;
 }
