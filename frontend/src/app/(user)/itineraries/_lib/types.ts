@@ -17,6 +17,7 @@ export interface Itinerary {
   startDate: string;
   visibility: Visibility;
   days?: ItineraryDay[];
+  dayCount?: number;
   updatedAt?: string;
 }
 
@@ -67,5 +68,6 @@ export function formatDate(value?: string): string {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
   });
 }

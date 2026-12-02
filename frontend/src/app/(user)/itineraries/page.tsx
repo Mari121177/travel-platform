@@ -40,13 +40,21 @@ export default function ItinerariesPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setErrors(null);
+    let clamped = false;
     try {
       const raw = await api.get<unknown>("/itineraries", { query: { page } });
-      setData(normalizeList<Itinerary>(raw, page));
+      const next = normalizeList<Itinerary>(raw, page);
+      const lastPage = Math.max(1, next.totalPages);
+      if (page > 1 && page > lastPage) {
+        clamped = true;
+        setPage(lastPage);
+        return;
+      }
+      setData(next);
     } catch (error) {
       setErrors(getErrorMessages(error));
     } finally {
-      setLoading(false);
+      if (!clamped) setLoading(false);
     }
   }, [page]);
 
@@ -162,7 +170,7 @@ export default function ItinerariesPage() {
                         <div>
                           <dt className="inline font-medium">Days: </dt>
                           <dd className="inline">
-                            {itinerary.days?.length ?? 0}
+                            {itinerary.dayCount ?? itinerary.days?.length ?? 0}
                           </dd>
                         </div>
                       </dl>
