@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -38,6 +39,9 @@ export default function EditItineraryPage() {
   const [itinerary, setItinerary] = useState<ItineraryDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[] | null>(null);
+  const [refreshError, setRefreshError] = useState<string[] | null>(null);
+  const loadSeq = useRef(0);
+  const hasData = useRef(false);
 
   const { countries, error: countriesError } = useCountries();
   const { cities, loading: citiesLoading, error: citiesError } = useCities();
@@ -51,18 +55,28 @@ export default function EditItineraryPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const [moveError, setMoveError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     try {
-      setItinerary(await api.get<ItineraryDetail>(`/itineraries/${id}`));
+      const data = await api.get<ItineraryDetail>(`/itineraries/${id}`);
+      if (seq !== loadSeq.current) return; // a newer request superseded this one
+      hasData.current = true;
+      setItinerary(data);
       setErrors(null);
+      setRefreshError(null);
     } catch (error) {
-      setErrors(
+      if (seq !== loadSeq.current) return;
+      const messages =
         error instanceof ApiError && error.isNotFound
           ? ["This itinerary does not exist or you cannot edit it."]
-          : getErrorMessages(error),
-      );
+          : getErrorMessages(error);
+      // Keep the editor mounted if we already have data
+      if (hasData.current) setRefreshError(messages);
+      else setErrors(messages);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [id]);
 
@@ -76,7 +90,8 @@ export default function EditItineraryPage() {
     );
     return inTrip.length > 0 ? inTrip : cities;
   }, [cities, itinerary]);
-    const currencies = useMemo(() => {
+
+  const currencies = useMemo(() => {
     const codes = Array.from(
       new Set(
         countries
@@ -109,6 +124,19 @@ export default function EditItineraryPage() {
     }
   }
 
+  async function moveDay(day: DayDetail, position: number) {
+    setMoveError(null);
+    try {
+      await api.patch(`/itineraries/${id}/days/reorder`, {
+        dayId: day._id,
+        position,
+      });
+      await load();
+    } catch (error) {
+      setMoveError(getErrorMessage(error));
+    }
+  }
+
   async function confirmDelete() {
     if (!toDelete) return;
     setDeleting(true);
@@ -132,7 +160,7 @@ export default function EditItineraryPage() {
     );
   }
 
-  if (errors || !itinerary) {
+  if (!itinerary) {
     return (
       <ErrorState
         title="Could not load this itinerary"
@@ -154,6 +182,18 @@ export default function EditItineraryPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
+      {refreshError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          <span>{refreshError[0] ?? "Could not refresh the itinerary."}</span>
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            Retry
+          </Button>
+        </div>
+      )}
+
       <div className="space-y-2">
         <Link
           href={`/itineraries/${id}`}
@@ -179,6 +219,12 @@ export default function EditItineraryPage() {
           Days ({days.length})
         </h2>
 
+        {moveError && (
+          <p role="alert" className="text-sm text-red-700">
+            {moveError}
+          </p>
+        )}
+
         {days.length === 0 ? (
           <EmptyState
             title="No days yet"
@@ -191,10 +237,12 @@ export default function EditItineraryPage() {
                 <DayRow
                   itineraryId={id}
                   day={day}
+                  dayCount={days.length}
                   cities={availableCities}
                   allCities={cities}
                   currencies={currencies}
                   onSaved={load}
+                  onMove={moveDay}
                   onRequestDelete={(d) => {
                     setDeleteError(null);
                     setToDelete(d);

@@ -17,20 +17,24 @@ import { TransportSection } from "./TransportSection";
 interface Props {
   itineraryId: string;
   day: DayDetail;
+  dayCount: number;
   cities: City[];
   allCities: City[];
   currencies: string[];
   onSaved: () => Promise<void>;
+  onMove: (day: DayDetail, position: number) => Promise<void>;
   onRequestDelete: (day: DayDetail) => void;
 }
 
 export function DayRow({
   itineraryId,
   day,
+  dayCount,
   cities,
   allCities,
   currencies,
   onSaved,
+  onMove,
   onRequestDelete,
 }: Props) {
   const savedCity = day.cityId ?? "";
@@ -39,10 +43,12 @@ export function DayRow({
   const [notes, setNotes] = useState(savedNotes);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [errors, setErrors] = useState<string[] | null>(null);
 
   const dirty = cityId !== savedCity || notes !== savedNotes;
   const knownCity = cities.some((c) => c.cityId === savedCity);
+  const dayNumber = day.dayNumber;
 
   async function save() {
     const body: { cityId?: string; notes?: string } = {};
@@ -64,6 +70,15 @@ export function DayRow({
     }
   }
 
+  async function move(position: number) {
+    setMoving(true);
+    try {
+      await onMove(day, position);
+    } finally {
+      setMoving(false);
+    }
+  }
+
   return (
     <Card>
       <CardContent className="space-y-4">
@@ -74,14 +89,39 @@ export function DayRow({
             </h3>
             <p className="text-sm text-slate-500">{formatDate(day.date)}</p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-red-300 text-red-700 hover:bg-red-50"
-            onClick={() => onRequestDelete(day)}
-          >
-            Delete day
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button
+        variant="outline"
+        size="sm"
+        disabled={moving || dayNumber === undefined || dayNumber <= 1}
+        onClick={() => {
+            if (dayNumber !== undefined) void move(dayNumber - 1);
+        }}
+        aria-label={`Move day ${dayNumber ?? ""} up`}
+        >
+        Up
+        </Button>
+        <Button
+        variant="outline"
+        size="sm"
+        disabled={moving || dayNumber === undefined || dayNumber >= dayCount}
+        onClick={() => {
+            if (dayNumber !== undefined) void move(dayNumber + 1);
+        }}
+        aria-label={`Move day ${dayNumber ?? ""} down`}
+        >
+        Down
+        </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-red-300 text-red-700 hover:bg-red-50"
+              disabled={moving}
+              onClick={() => onRequestDelete(day)}
+            >
+              Delete day
+            </Button>
+          </div>
         </div>
 
         <Select
