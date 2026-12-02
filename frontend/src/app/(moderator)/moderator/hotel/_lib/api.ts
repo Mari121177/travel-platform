@@ -153,3 +153,78 @@ export interface CreatedRoom extends RoomInput {
 export function createRoom(hotelId: string, input: RoomInput) {
   return api.post<CreatedRoom>(`/hotels/${hotelId}/rooms`, input);
 }
+
+// ---------- HTL-03, HTL-05, HTL-06: list, edit, deactivate and delete rooms ----------
+
+// "2027-01-31" -> "31 Jan 2027" (read as UTC so the day never shifts)
+export function formatNight(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+// Nights in an inclusive range: 1 Jan to 3 Jan = 3 nights
+export function nightsIn(start: string, end: string): number {
+  return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1;
+}
+
+// A saved date range (open or blocked); the _id is used to edit or remove it
+export interface StoredRange {
+  _id: string;
+  start: string; // first night, YYYY-MM-DD
+  end: string; // last night (inclusive), YYYY-MM-DD
+}
+
+// A room as GET /api/hotels/:id/rooms returns it (active and inactive rooms)
+export interface Room {
+  _id: string;
+  hotelId: string;
+  roomNumber: string;
+  type: string;
+  beds: number;
+  maxOccupancy: number;
+  pricePerNight: number;
+  isActive: boolean;
+  availabilityRanges: StoredRange[];
+  blockedRanges: StoredRange[];
+}
+
+// What the backend lets a moderator change (room number and type are fixed)
+export interface RoomUpdateInput {
+  beds?: number;
+  maxOccupancy?: number;
+  pricePerNight?: number;
+  isActive?: boolean;
+}
+
+export function listRooms(hotelId: string) {
+  return api.get<Room[]>(`/hotels/${hotelId}/rooms`);
+}
+
+// Also used to deactivate (isActive: false) or reactivate (isActive: true).
+// 409 if the room has upcoming Confirmed or Pending Payment reservations.
+export function updateRoom(hotelId: string, roomId: string, input: RoomUpdateInput) {
+  return api.patch<Room>(`/hotels/${hotelId}/rooms/${roomId}`, input);
+}
+
+// 409 if the room was ever reserved: deactivate it instead
+export function deleteRoom(hotelId: string, roomId: string) {
+  return api.delete<null>(`/hotels/${hotelId}/rooms/${roomId}`);
+}
+
+// Move or resize a range (its kind stays the same)
+export function updateRoomRange(
+  hotelId: string,
+  roomId: string,
+  rangeId: string,
+  input: { start: string; end: string },
+) {
+  return api.patch<Room>(`/hotels/${hotelId}/rooms/${roomId}/availability/${rangeId}`, input);
+}
+
+export function removeRoomRange(hotelId: string, roomId: string, rangeId: string) {
+  return api.delete<Room>(`/hotels/${hotelId}/rooms/${roomId}/availability/${rangeId}`);
+}
