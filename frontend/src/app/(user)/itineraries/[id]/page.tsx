@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api/client";
-import { ApiError, getErrorMessages } from "@/lib/api/errors";
+import { ApiError, getErrorMessage, getErrorMessages } from "@/lib/api/errors";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { buttonClasses } from "@/lib/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Spinner } from "@/components/ui/Spinner";
+import { downloadFile } from "../_lib/download";
 import { formatDate } from "../_lib/types";
 import { useCountries } from "../_lib/useCountries";
 import {
@@ -24,6 +26,7 @@ import {
 
 export default function ItineraryDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
 
   const [itinerary, setItinerary] = useState<ItineraryDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +35,9 @@ export default function ItineraryDetailPage() {
   const [summary, setSummary] = useState<BudgetSummary | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState<string[] | null>(null);
+
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const { countries } = useCountries();
   const countryNames = useMemo(
@@ -59,7 +65,9 @@ export default function ItineraryDetailPage() {
     setSummaryLoading(true);
     setSummaryError(null);
     try {
-      setSummary(await api.get<BudgetSummary>(`/itineraries/${id}/budget-summary`));
+      setSummary(
+        await api.get<BudgetSummary>(`/itineraries/${id}/budget-summary`),
+      );
     } catch (error) {
       setSummaryError(getErrorMessages(error));
     } finally {
@@ -71,6 +79,25 @@ export default function ItineraryDetailPage() {
     void loadItinerary();
     void loadSummary();
   }, [loadItinerary, loadSummary]);
+
+  const authUser = user as { id?: string; _id?: string } | null;
+  const currentUserId = authUser?.id ?? authUser?._id;
+  const ownerId = (itinerary as (ItineraryDetail & { ownerId?: string }) | null)
+    ?.ownerId;
+  const isOwner =
+    !!ownerId && !!currentUserId && String(ownerId) === String(currentUserId);
+
+  async function exportPdf() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      await downloadFile(`/itineraries/${id}/export`, "itinerary.pdf");
+    } catch (error) {
+      setExportError(getErrorMessage(error));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -128,23 +155,30 @@ export default function ItineraryDetailPage() {
             {days.length} {days.length === 1 ? "day" : "days"}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={`/itineraries/${id}/edit`}
-            className={buttonClasses("primary", "md")}
-          >
-            Edit
-          </Link>
-          <a
-            href={`/api/itineraries/${id}/export`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClasses("outline", "md")}
-          >
-            Export PDF
-          </a>
-        </div>
+        {isOwner && (
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/itineraries/${id}/edit`}
+              className={buttonClasses("primary", "md")}
+            >
+              Edit
+            </Link>
+            <Button
+              variant="outline"
+              loading={exporting}
+              onClick={() => void exportPdf()}
+            >
+              Export PDF
+            </Button>
+          </div>
+        )}
       </div>
+
+      {exportError && (
+        <p role="alert" className="text-sm text-red-700">
+          {exportError}
+        </p>
+      )}
 
       <section aria-labelledby="budget-heading">
         <Card>
@@ -243,14 +277,20 @@ export default function ItineraryDetailPage() {
         {days.length === 0 ? (
           <EmptyState
             title="No days planned yet"
-            description="Add days, activities and budget entries in the editor."
+            description={
+              isOwner
+                ? "Add days, activities and budget entries in the editor."
+                : "Nothing has been planned yet."
+            }
             action={
-              <Link
-                href={`/itineraries/${id}/edit`}
-                className={buttonClasses("primary", "md")}
-              >
-                Open editor
-              </Link>
+              isOwner ? (
+                <Link
+                  href={`/itineraries/${id}/edit`}
+                  className={buttonClasses("primary", "md")}
+                >
+                  Open editor
+                </Link>
+              ) : undefined
             }
           />
         ) : (
@@ -295,7 +335,10 @@ export default function ItineraryDetailPage() {
                                 </span>
                                 {typeof activity.cost === "number" && (
                                   <span className="shrink-0 text-slate-600">
-                                    {formatMoney(activity.cost, activity.currency)}
+                                    {formatMoney(
+                                      activity.cost,
+                                      activity.currency,
+                                    )}
                                   </span>
                                 )}
                               </div>
