@@ -76,6 +76,16 @@ export default function EditItineraryPage() {
     );
     return inTrip.length > 0 ? inTrip : cities;
   }, [cities, itinerary]);
+    const currencies = useMemo(() => {
+    const codes = Array.from(
+      new Set(
+        countries
+          .map((c) => c.currency)
+          .filter((code): code is string => !!code),
+      ),
+    ).sort();
+    return codes.length > 0 ? codes : ["USD"];
+  }, [countries]);
 
   async function addDay(event: FormEvent) {
     event.preventDefault();
@@ -182,6 +192,8 @@ export default function EditItineraryPage() {
                   itineraryId={id}
                   day={day}
                   cities={availableCities}
+                  allCities={cities}
+                  currencies={currencies}
                   onSaved={load}
                   onRequestDelete={(d) => {
                     setDeleteError(null);

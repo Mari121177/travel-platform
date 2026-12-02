@@ -10,11 +10,16 @@ import { Textarea } from "@/components/ui/Textarea";
 import type { DayDetail } from "../../../_lib/detail";
 import { formatDate } from "../../../_lib/types";
 import type { City } from "../../../_lib/useCities";
+import { ActivitiesSection } from "./ActivitiesSection";
+import { BudgetSection } from "./BudgetSection";
+import { TransportSection } from "./TransportSection";
 
 interface Props {
   itineraryId: string;
   day: DayDetail;
   cities: City[];
+  allCities: City[];
+  currencies: string[];
   onSaved: () => Promise<void>;
   onRequestDelete: (day: DayDetail) => void;
 }
@@ -23,6 +28,8 @@ export function DayRow({
   itineraryId,
   day,
   cities,
+  allCities,
+  currencies,
   onSaved,
   onRequestDelete,
 }: Props) {
@@ -128,6 +135,28 @@ export function DayRow({
           >
             Save day
           </Button>
+        </div>
+
+        <div className="space-y-6 border-t border-line pt-4">
+          <ActivitiesSection
+            itineraryId={itineraryId}
+            day={day}
+            currencies={currencies}
+            onChanged={onSaved}
+          />
+          <BudgetSection
+            itineraryId={itineraryId}
+            day={day}
+            currencies={currencies}
+            onChanged={onSaved}
+          />
+          <TransportSection
+            itineraryId={itineraryId}
+            day={day}
+            cities={allCities}
+            currencies={currencies}
+            onChanged={onSaved}
+          />
         </div>
       </CardContent>
     </Card>
