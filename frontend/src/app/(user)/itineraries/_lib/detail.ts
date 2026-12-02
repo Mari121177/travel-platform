@@ -70,6 +70,8 @@ export function formatMoney(amount: number, currency?: string | null): string {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
