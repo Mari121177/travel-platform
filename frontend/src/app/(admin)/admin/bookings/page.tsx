@@ -1,12 +1,10 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { BookingsClient } from "./BookingsClient";
+
+export const metadata: Metadata = {
+  title: "Bookings",
+};
 
 export default function AdminBookingsPage() {
-  return (
-    <RoutePlaceholder
-      title="All bookings"
-      owner="Ghada"
-      requirements={["ACC-17", "GEN-05"]}
-      description="Show every flight and hotel booking read-only, filterable by type, status and date range, with pagination."
-    />
-  );
+  return <BookingsClient />;
 }

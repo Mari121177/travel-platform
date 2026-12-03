@@ -1,12 +1,12 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { HotelDashboardClient } from "./_components/HotelDashboardClient";
 
+// HTL-01, HTL-03: overview of the moderator's hotel
 export default function HotelDashboardPage() {
   return (
-    <RoutePlaceholder
-      title="Hotel dashboard"
-      owner="Hana"
-      requirements={["HTL-01", "HTL-03"]}
-      description="Overview of the assigned hotel: profile completeness, rooms and availability."
-    />
+    <div className="space-y-6">
+      <PageHeader title="Hotel dashboard" description="Your hotel at a glance: this week's rooms and what's left to set up." />
+      <HotelDashboardClient />
+    </div>
   );
 }

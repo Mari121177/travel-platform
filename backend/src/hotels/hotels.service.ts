@@ -313,6 +313,18 @@ export class HotelsService {
   }
 
   // ===============================================================
+  // HTL-03, HTL-05, HTL-06: the moderator's rooms with their date ranges
+  // ===============================================================
+  async listRooms(hotelId: string, user: AuthUser) {
+    const hotel = await this.getHotelOrThrow(hotelId);
+    this.assertCanManageHotel(user, hotel);
+    return this.roomModel
+      .find({ hotelId: hotel._id })
+      .sort({ roomNumber: 1 })
+      .lean();
+  }
+
+  // ===============================================================
   // HTL-08: each room's status per night
   // ===============================================================
   async getAvailabilityView(hotelId: string, from: string, to: string, user: AuthUser) {

@@ -1,12 +1,10 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { AuditLogsClient } from "./AuditLogsClient";
+
+export const metadata: Metadata = {
+  title: "Audit logs",
+};
 
 export default function AdminAuditLogsPage() {
-  return (
-    <RoutePlaceholder
-      title="Audit logs"
-      owner="Ghada"
-      requirements={["GEN-07", "GEN-05"]}
-      description="Show the audit log of admin actions newest first, with pagination."
-    />
-  );
+  return <AuditLogsClient />;
 }
