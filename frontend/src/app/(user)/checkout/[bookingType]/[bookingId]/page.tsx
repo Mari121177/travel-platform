@@ -1,12 +1,11 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { CheckoutClient } from "./CheckoutClient";
 
+export const metadata: Metadata = {
+  title: "Checkout",
+};
+
+// PAY-01, PAY-02, PAY-03, PAY-04 (Habiba Ahmed)
 export default function CheckoutPage() {
-  return (
-    <RoutePlaceholder
-      title="Checkout"
-      owner="Habiba Ahmed"
-      requirements={["PAY-01", "PAY-02", "PAY-03"]}
-      description="Show the flight or hotel policies, require acceptance, collect payment with Stripe Elements, and handle success, failure, retry and refund status."
-    />
-  );
+  return <CheckoutClient />;
 }

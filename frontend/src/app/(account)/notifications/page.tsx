@@ -1,12 +1,11 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { NotificationsClient } from "./NotificationsClient";
 
+export const metadata: Metadata = {
+  title: "Notifications",
+};
+
+// GEN-01, GEN-05 (Habiba Ahmed)
 export default function NotificationsPage() {
-  return (
-    <RoutePlaceholder
-      title="Notifications"
-      owner="Habiba Ahmed"
-      requirements={["GEN-01"]}
-      description="List notifications newest first, mark one or all as read, and show the unread state. Dispatch the notifications:updated window event after marking so the bell badge refreshes."
-    />
-  );
+  return <NotificationsClient />;
 }
