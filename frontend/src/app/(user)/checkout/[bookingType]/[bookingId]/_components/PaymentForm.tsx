@@ -77,6 +77,7 @@ function CardForm({
   const stripe = useStripe();
   const elements = useElements();
   const [ready, setReady] = useState(false);
+  const [complete, setComplete] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -97,9 +98,15 @@ function CardForm({
       });
 
       if (result.error) {
-        onFailed(
-          result.error.message ?? "Your payment could not be processed.",
-        );
+        // Incomplete card details are already shown inside the card field.
+        const inline =
+          result.error.type === "validation_error" ||
+          (result.error.code ?? "").startsWith("incomplete");
+        if (!inline) {
+          onFailed(
+            result.error.message ?? "Your payment could not be processed.",
+          );
+        }
         setSubmitting(false);
         return;
       }
@@ -123,6 +130,7 @@ function CardForm({
       <PaymentElement
         options={{ layout: "tabs" }}
         onReady={() => setReady(true)}
+        onChange={(event) => setComplete(event.complete)}
       />
 
       {isTestKey && (
@@ -140,7 +148,7 @@ function CardForm({
         size="lg"
         fullWidth
         loading={submitting}
-        disabled={!stripe || !elements || !ready || disabled}
+        disabled={!stripe || !elements || !ready || !complete || disabled}
       >
         {needsRetry ? `Try again: pay ${amountLabel}` : `Pay ${amountLabel}`}
       </Button>
