@@ -1,12 +1,20 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import { ReviewsHub } from "@/components/hotel-bookings/ReviewsHub";
+import { PageHeader } from "@/components/layout/PageHeader";
 
-export default function ReviewsPage() {
+export default async function ReviewsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bookingId?: string | string[] }>;
+}) {
+  const { bookingId } = await searchParams;
+  const id = Array.isArray(bookingId) ? bookingId[0] : bookingId;
   return (
-    <RoutePlaceholder
-      title="My reviews"
-      owner="Maya"
-      requirements={["HTL-23"]}
-      description="Create, edit and delete a review for a completed hotel stay. One rating and optional review per reservation."
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="Reviews"
+        description="Rate your completed stays, and edit or delete your reviews."
+      />
+      <ReviewsHub bookingId={id} />
+    </div>
   );
 }
