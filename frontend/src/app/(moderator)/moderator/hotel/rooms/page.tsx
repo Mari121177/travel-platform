@@ -1,12 +1,22 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import Link from "next/link";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { buttonClasses } from "@/lib/ui";
+import { RoomsListClient } from "../_components/RoomsListClient";
 
+// HTL-03, HTL-05, HTL-06: all rooms of the hotel; "Manage" opens one room
 export default function HotelRoomsPage() {
   return (
-    <RoutePlaceholder
-      title="Rooms"
-      owner="Hana"
-      requirements={["HTL-03", "HTL-05", "HTL-06"]}
-      description="List the hotel's rooms, add a room, edit it, deactivate or delete it."
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="Rooms"
+        description="Your rooms, their prices and open dates. Open a room to edit it, change its dates, deactivate or delete it."
+        actions={
+          <Link href="/moderator/hotel/rooms/new" className={buttonClasses("primary", "sm")}>
+            Add a room
+          </Link>
+        }
+      />
+      <RoomsListClient />
+    </div>
   );
 }
