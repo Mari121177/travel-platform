@@ -1,12 +1,23 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { EditFlightClient } from "../../../_components/EditFlightClient";
 
-export default function EditFlightPage() {
+export const metadata: Metadata = { title: "Edit flight" };
+
+// FLT-05: change the times and airports of a scheduled flight
+export default async function EditFlightPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   return (
-    <RoutePlaceholder
-      title="Edit flight"
-      owner="Malk"
-      requirements={["FLT-05", "FLT-04", "GEN-01"]}
-      description="Edit times, cabin prices and seat counts of a Scheduled flight. Show the restrictions on airports and booked seats."
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="Edit flight"
+        description="Change the schedule of a flight that has not departed."
+      />
+      <EditFlightClient flightId={id} />
+    </div>
   );
 }

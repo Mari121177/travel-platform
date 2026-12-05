@@ -1,12 +1,18 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { FlightsListClient } from "../_components/FlightsListClient";
 
+export const metadata: Metadata = { title: "Flights" };
+
+// FLT-03, FLT-05, FLT-06, FLT-30: the moderator's flights and their status
 export default function AirlineFlightsPage() {
   return (
-    <RoutePlaceholder
-      title="Flights"
-      owner="Malk"
-      requirements={["FLT-03", "FLT-05", "FLT-06", "FLT-30", "GEN-05"]}
-      description="List the airline's flights, create a flight, edit a Scheduled flight and cancel it after confirmation."
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="Flights"
+        description="All flights of your airline. Times are local to each airport."
+      />
+      <FlightsListClient />
+    </div>
   );
 }
