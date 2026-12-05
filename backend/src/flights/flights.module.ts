@@ -5,6 +5,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { Cabin, CabinSchema } from './cabin.schema';
 import { Flight, FlightSchema } from './flight.schema';
 import { FlightsController } from './flights.controller';
+import { AirlineFlightsController } from './airline-flights.controller';
+import { AirlineFlightsService } from './airline-flights.service';
 import { FlightStatusScheduler } from './flight-status.scheduler';
 import { FlightsService } from './flights.service';
 
@@ -17,8 +19,8 @@ import { FlightsService } from './flights.service';
     AirlinesModule,
     NotificationsModule,
   ],
-  controllers: [FlightsController],
-  providers: [FlightsService, FlightStatusScheduler],
+  controllers: [FlightsController, AirlineFlightsController],
+  providers: [FlightsService, AirlineFlightsService, FlightStatusScheduler],
   exports: [FlightsService, MongooseModule],
 })
 export class FlightsModule {}
