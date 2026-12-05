@@ -1,0 +1,306 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { getErrorMessages } from "@/lib/api/errors";
+import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { getFlightSummary, holdFlightSeats } from "../_lib/api";
+import type {
+  FlightBookingSummary,
+  PassengerInput,
+  PassengerType,
+} from "../_lib/types";
+
+interface PassengerForm {
+  fullName: string;
+  dateOfBirth: string;
+  passportNumber: string;
+  type: PassengerType;
+  bags: string[]; // weight in kg for each extra bag
+}
+
+const MAX_PASSENGERS = 9;
+
+const emptyPassenger = (): PassengerForm => ({
+  fullName: "",
+  dateOfBirth: "",
+  passportNumber: "",
+  type: "adult",
+  bags: [],
+});
+
+function validate(p: PassengerForm): string | null {
+  if (!p.fullName.trim()) return "Full name is required.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.dateOfBirth))
+    return "Date of birth is required.";
+  if (new Date(p.dateOfBirth).getTime() > Date.now())
+    return "Date of birth cannot be in the future.";
+  if (!/^[A-Za-z0-9]{5,20}$/.test(p.passportNumber))
+    return "Passport/ID must be 5-20 letters or digits.";
+  for (const w of p.bags) {
+    if (!(Number(w) > 0)) return "Each extra bag needs a weight above 0 kg.";
+  }
+  return null;
+}
+
+function toPayload(p: PassengerForm): PassengerInput {
+  return {
+    fullName: p.fullName.trim(),
+    dateOfBirth: p.dateOfBirth,
+    passportNumber: p.passportNumber,
+    type: p.type,
+    extraBags: p.bags.map((w) => ({ weightKg: Number(w) })),
+  };
+}
+
+export function NewBookingClient({
+  flightId,
+  returnFlightId,
+  cabinClass,
+}: {
+  flightId: string;
+  returnFlightId?: string;
+  cabinClass: string;
+}) {
+  const router = useRouter();
+  const [passengers, setPassengers] = useState<PassengerForm[]>([
+    emptyPassenger(),
+  ]);
+  const [fieldErrors, setFieldErrors] = useState<(string | null)[]>([]);
+  const [summary, setSummary] = useState<FlightBookingSummary | null>(null);
+  const [errors, setErrors] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (!flightId || !cabinClass) {
+    return (
+      <Alert variant="warning" title="No flight selected">
+        Open this page from a flight&apos;s details page so the flight and
+        cabin are known.
+      </Alert>
+    );
+  }
+
+  function update(i: number, patch: Partial<PassengerForm>) {
+    setSummary(null); // any change invalidates the previous summary
+    setPassengers((list) =>
+      list.map((p, idx) => (idx === i ? { ...p, ...patch } : p)),
+    );
+  }
+
+  function buildPayload() {
+    const errs = passengers.map(validate);
+    setFieldErrors(errs);
+    if (errs.some(Boolean)) return null;
+    return {
+      flightId,
+      returnFlightId: returnFlightId || undefined,
+      cabinClass,
+      passengers: passengers.map(toPayload),
+    };
+  }
+
+  async function onSummary() {
+    const payload = buildPayload();
+    if (!payload) return;
+    setBusy(true);
+    setErrors(null);
+    try {
+      setSummary(await getFlightSummary(payload));
+    } catch (e) {
+      setErrors(getErrorMessages(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onReserve() {
+    const payload = buildPayload();
+    if (!payload) return;
+    setBusy(true);
+    setErrors(null);
+    try {
+      const booking = await holdFlightSeats(payload);
+      router.push(`/checkout/flight/${booking.bookingId}`);
+    } catch (e) {
+      setErrors(getErrorMessages(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      {passengers.map((p, i) => (
+        <Card key={i}>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>Passenger {i + 1}</CardTitle>
+            {passengers.length > 1 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setSummary(null);
+                  setPassengers((l) => l.filter((_, idx) => idx !== i));
+                }}
+              >
+                Remove
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {fieldErrors[i] && <Alert variant="error">{fieldErrors[i]}</Alert>}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Full name"
+                value={p.fullName}
+                onChange={(e) => update(i, { fullName: e.target.value })}
+              />
+              <Input
+                label="Date of birth"
+                type="date"
+                value={p.dateOfBirth}
+                onChange={(e) => update(i, { dateOfBirth: e.target.value })}
+              />
+              <Input
+                label="Passport / ID number"
+                value={p.passportNumber}
+                onChange={(e) =>
+                  update(i, { passportNumber: e.target.value.trim() })
+                }
+              />
+              <Select
+                label="Passenger type"
+                value={p.type}
+                onChange={(e) =>
+                  update(i, { type: e.target.value as PassengerType })
+                }
+              >
+                <option value="adult">Adult</option>
+                <option value="child">Child</option>
+                <option value="infant">Infant</option>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <p className="field-label">Extra baggage (optional)</p>
+              {p.bags.map((w, b) => (
+                <div key={b} className="flex items-end gap-2">
+                  <Input
+                    label={`Bag ${b + 1} weight (kg)`}
+                    type="number"
+                    min={1}
+                    value={w}
+                    onChange={(e) =>
+                      update(i, {
+                        bags: p.bags.map((x, k) =>
+                          k === b ? e.target.value : x,
+                        ),
+                      })
+                    }
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      update(i, { bags: p.bags.filter((_, k) => k !== b) })
+                    }
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ))}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => update(i, { bags: [...p.bags, ""] })}
+              >
+                Add extra bag
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+
+      {passengers.length < MAX_PASSENGERS && (
+        <Button
+          variant="outline"
+          onClick={() => {
+            setSummary(null);
+            setPassengers((l) => [...l, emptyPassenger()]);
+          }}
+        >
+          Add passenger
+        </Button>
+      )}
+
+      {errors && (
+        <Alert variant="error" title="Could not complete the request">
+          {errors.map((m, i) => (
+            <p key={i}>{m}</p>
+          ))}
+        </Alert>
+      )}
+
+      {summary && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Booking summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p className="font-semibold text-ink">
+              {summary.origin} → {summary.destination} · {summary.airlineName}{" "}
+              {summary.flightNumber}
+            </p>
+            <p>
+              Departs {formatDateTime(summary.departureTime)} · Arrives{" "}
+              {formatDateTime(summary.arrivalTime)}
+            </p>
+            {summary.roundTrip && (
+              <p>Return flight: {summary.returnFlightNumber}</p>
+            )}
+            <p>
+              Cabin: {summary.cabinClass} · {summary.passengers.length}{" "}
+              passenger{summary.passengers.length === 1 ? "" : "s"}
+            </p>
+            <ul className="list-disc pl-5 text-slate-600">
+              {summary.passengers.map((p, i) => (
+                <li key={i}>
+                  {p.fullName} ({p.type}) · extra bags: {p.extraBags}
+                </li>
+              ))}
+            </ul>
+            <div className="border-t border-line pt-2">
+              <p>Fare: {formatCurrency(summary.baseFare)}</p>
+              <p>Baggage fee: {formatCurrency(summary.baggageFee)}</p>
+              <p className="text-lg font-bold text-ink">
+                Total: {formatCurrency(summary.totalPrice)}
+              </p>
+            </div>
+            <Alert variant="info">
+              Reserving holds your seats for {summary.holdMinutesOnPayment}{" "}
+              minutes. You pay on the next page.
+            </Alert>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={onSummary} loading={busy && !summary}>
+          Review summary
+        </Button>
+        <Button onClick={onReserve} disabled={!summary} loading={busy && !!summary}>
+          Reserve seats and continue to payment
+        </Button>
+      </div>
+    </div>
+  );
+}

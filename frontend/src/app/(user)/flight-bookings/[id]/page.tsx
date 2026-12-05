@@ -1,12 +1,19 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { BookingDetailsClient } from "../_components/BookingDetailsClient";
 
-export default function FlightBookingDetailsPage() {
+export default async function FlightBookingDetailsPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   return (
-    <RoutePlaceholder
-      title="Flight booking details"
-      owner="Adala"
-      requirements={["FLT-25", "FLT-26", "FLT-23", "PAY-03"]}
-      description="Show the full booking, the e-ticket download, the cancellation preview and the cancel action with confirmation."
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="Flight booking details"
+        description="Your booking, e-ticket and cancellation options."
+      />
+      <BookingDetailsClient id={id} />
+    </div>
   );
 }
