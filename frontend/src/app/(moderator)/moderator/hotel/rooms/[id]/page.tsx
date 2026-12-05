@@ -1,12 +1,6 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import { EditRoomClient } from "../../_components/EditRoomClient";
 
+// HTL-05, HTL-06: edit one room, its date ranges, deactivate or delete it
 export default function EditRoomPage() {
-  return (
-    <RoutePlaceholder
-      title="Room details"
-      owner="Hana"
-      requirements={["HTL-05", "HTL-06"]}
-      description="Edit the room's beds, occupancy, price and availability, or deactivate/delete it with the required checks."
-    />
-  );
+  return <EditRoomClient />;
 }

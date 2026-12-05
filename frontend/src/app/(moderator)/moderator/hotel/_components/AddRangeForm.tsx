@@ -7,12 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { getErrorMessages } from "@/lib/api/errors";
-import { addRoomRange, todayIso, type RangeKind, type RoomAvailability } from "../_lib/api";
+import { addRoomRange, formatNight, todayIso, type RangeKind, type RoomAvailability } from "../_lib/api";
 
 interface Props {
   hotelId: string;
   rooms: RoomAvailability[];
-  onAdded: () => void; // reload the calendar
+  onAdded: () => void; // reload the calendar (or the room's ranges)
 }
 
 type Errors = { roomId?: string; start?: string; end?: string };
@@ -48,7 +48,11 @@ export function AddRangeForm({ hotelId, rooms, onAdded }: Props) {
     try {
       await addRoomRange(hotelId, roomId, { kind, start, end });
       const room = rooms.find((r) => r.roomId === roomId)?.roomNumber ?? "";
-      setSaved(`Room ${room}: ${start} to ${end} is now ${kind === "available" ? "open for booking" : "blocked"}.`);
+      setSaved(
+        `Room ${room}: ${formatNight(start)} – ${formatNight(end)} is now ${
+          kind === "available" ? "open for booking" : "blocked"
+        }.`,
+      );
       setStart("");
       setEnd("");
       onAdded();
@@ -119,7 +123,7 @@ export function AddRangeForm({ hotelId, rooms, onAdded }: Props) {
             </Button>
           </div>
           <p className="text-xs text-slate-500">
-            Editing or removing existing ranges comes with the Rooms page.
+            To change or remove a range, open the room from the Rooms page.
           </p>
         </CardContent>
       </form>

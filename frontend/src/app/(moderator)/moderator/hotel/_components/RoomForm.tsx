@@ -28,6 +28,7 @@ interface Props {
   fieldErrors?: RoomFieldErrors; // errors that come back from the server (e.g. duplicate number)
   onSubmit: (input: RoomInput) => void;
   onCancel?: () => void;
+  lockIdentity?: boolean; // edit mode: room number and type can't be changed (backend rule)
 }
 
 const toText = (n?: number) => (n === undefined ? "" : String(n));
@@ -48,8 +49,17 @@ function validate(f: FormState): RoomFieldErrors {
   return e;
 }
 
-// Reusable room form: used by "Add a room" now and by "Edit room" later
-export function RoomForm({ initial, submitLabel, saving, serverError, fieldErrors, onSubmit, onCancel }: Props) {
+// Reusable room form: used by "Add a room" and by the room's edit page
+export function RoomForm({
+  initial,
+  submitLabel,
+  saving,
+  serverError,
+  fieldErrors,
+  onSubmit,
+  onCancel,
+  lockIdentity = false,
+}: Props) {
   const [form, setForm] = useState<FormState>({
     roomNumber: initial?.roomNumber ?? "",
     type: initial?.type ?? "",
@@ -96,7 +106,8 @@ export function RoomForm({ initial, submitLabel, saving, serverError, fieldError
           value={form.roomNumber}
           onChange={(e) => update("roomNumber", e.target.value)}
           error={all.roomNumber}
-          hint="Must be unique in your hotel."
+          hint={lockIdentity ? "Can't be changed after the room is created." : "Must be unique in your hotel."}
+          disabled={lockIdentity}
         />
         <Input
           label="Room type"
@@ -106,6 +117,8 @@ export function RoomForm({ initial, submitLabel, saving, serverError, fieldError
           value={form.type}
           onChange={(e) => update("type", e.target.value)}
           error={all.type}
+          hint={lockIdentity ? "Can't be changed after the room is created." : undefined}
+          disabled={lockIdentity}
         />
         <datalist id="room-types">
           {ROOM_TYPES.map((t) => (
