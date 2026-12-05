@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
@@ -10,6 +11,7 @@ import { CardSkeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { formatCurrency } from "@/lib/utils";
+import { buttonClasses } from "@/lib/ui";
 import { formatDuration, localDate, localTime } from "../format";
 import type { FlightDetails } from "../types";
 
@@ -48,6 +50,7 @@ function BackLink() {
 
 export function FlightDetailsClient() {
   const { id } = useParams<{ id: string }>();
+  const returnFlightId = useSearchParams().get("returnFlightId");
   const [state, setState] = useState<State>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -109,6 +112,14 @@ export function FlightDetailsClient() {
   }
 
   const f = state.flight;
+
+  // Adala's booking page: /flight-bookings/new?flightId=&cabinClass=[&returnFlightId=]
+  function bookHref(cabin: string) {
+    const query = new URLSearchParams({ flightId: f.id, cabinClass: cabin });
+    if (returnFlightId) query.set("returnFlightId", returnFlightId);
+    return `/flight-bookings/new?${query.toString()}`;
+  }
+  const bookable = f.status === "Scheduled";
   const tiers = [...f.cancellationPolicy].sort(
     (a, b) => b.daysBeforeDeparture - a.daysBeforeDeparture,
   );
@@ -194,6 +205,18 @@ export function FlightDetailsClient() {
                     {c.maxBagWeightKg} kg each
                   </li>
                 </ul>
+                {bookable && c.seatsRemaining > 0 ? (
+                  <Link
+                    href={bookHref(c.cabin)}
+                    className={`${buttonClasses("primary", "sm")} mt-4 w-full`}
+                  >
+                    Book {c.cabin}
+                  </Link>
+                ) : (
+                  <p className="mt-4 text-xs text-slate-500">
+                    {bookable ? "Sold out" : "Not bookable"}
+                  </p>
+                )}
               </Card>
             ))}
           </div>
