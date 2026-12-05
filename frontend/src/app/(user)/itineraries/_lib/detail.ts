@@ -8,6 +8,7 @@ export interface Activity {
   time?: string | null;
   cost?: number | null;
   currency?: string | null;
+  images?: unknown;
 }
 
 export interface BudgetEntry {
