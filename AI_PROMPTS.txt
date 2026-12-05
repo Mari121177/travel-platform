@@ -1336,3 +1336,37 @@ Prompt:
 Fix conflicts
 How the output was used:
 Changed files: BookingDetails.tsx, BookingList.tsx, NewBookingForm.tsx, lib/hotel-bookings/format.ts, lib/hotel-bookings/types.ts, plus the new RefundStatus.tsx.
+Date: 2026-11-28
+Student: Hana Esam
+Tool: Claude
+Related Requirement: HTL-03, HTL-05, HTL-06
+Category: Code generation
+Prompt:
+Add a GET /api/hotels/:id/rooms endpoint for the hotel moderator that returns
+every room of their own hotel (active and inactive) with its open and blocked
+date ranges and their ids, using the same role and ownership checks as the
+other room routes, and explain each part step by step.
+How the output was used:
+Added the route to the hotels controller and the listRooms method to the
+service. Tested in Swagger: own hotel 200 with all rooms and range ids, another
+hotel 403, invalid id 400, logged out 401. Opened as a separate backend PR.
+================================================
+
+Date: 2026-12-02
+Student: Hana Esam
+Tool: Claude
+Related Requirement: HTL-03, HTL-05, HTL-06
+Category: Code generation
+Prompt:
+Build the hotel moderator's Rooms pages: a list of all rooms with price, open
+dates and status, and a room page to edit beds, guests and price, change or
+remove open and blocked date ranges, deactivate or reactivate the room, and
+delete it (offering to deactivate when the backend refuses). Reuse the existing
+RoomForm and AddRangeForm and the foundation components, and explain each file
+and what each part does step by step.
+How the output was used:
+Reviewed and added the files on my branch, locked room number and type in edit
+mode to match the backend. Tested in the browser: edit price, empty price
+error, change and remove ranges, overlap 409 message, add a block, deactivate
+and reactivate, delete a test room, and an invalid room id. Lint and build pass.
+================================================
