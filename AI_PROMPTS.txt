@@ -1380,4 +1380,32 @@ Prompt:
 Help me to do frontend for hotel reviews and the hotel moderator reservations view: the reviews pages (list of completed stays, create, edit and delete a review with a star rating, show the hotel reply) and the moderator page listing the reservations of the assigned hotel with the guest, a status filter and pagination, using the shared components and the real API.
 How the output was used:
 Used the generated pages and components as the base of app/(user)/reviews, app/(moderator)/moderator/hotel-reservations, components/hotel-bookings and lib/hotel-bookings, then tested every flow in the browser against the backend with a user and a hotel moderator account.
-=======
+================================================
+
+Date: 2026-12-05
+Student: Habiba Ahmed
+Tool: Claude
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, GEN-01, GEN-05
+Category: Code generation
+Prompt:
+Help me implement checkout with Stripe Elements and the notifications list,
+using the frontend foundation and my payments API.
+How the output was used:
+Reviewed and added the files on my branch, and set up the Stripe test key.
+Changed Pay to stay disabled until the card details are complete after testing
+showed a false "Payment failed" error. Tested in the browser with the hotel
+booking pages: policies, declined card and retry, successful payment, hold
+expired, notifications and refund status. Lint and build pass.
+================================================
+
+Date: 2026-12-05
+Student: Habiba Ahmed
+Tool: Claude
+Related Requirement: PAY-01
+Category: Debugging
+Prompt:
+The payment succeeded but the booking was not confirmed. Here are my logs.
+How the output was used:
+Found the Stripe webhook secret in my .env did not match stripe listen.
+Updated it, restarted, and re-tested: the booking was confirmed.
+================================================
