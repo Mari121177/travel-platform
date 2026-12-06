@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { buttonClasses } from "@/lib/ui";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api/client";
@@ -11,7 +15,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { FilterBar, type FilterValues } from "./FilterBar";
 import { FlightCard } from "./FlightCard";
 import { SearchForm, type SearchValues } from "./SearchForm";
-import type { CabinClass, SearchResponse } from "./types";
+import type { CabinClass, FlightResult, SearchResponse } from "./types";
 
 type State =
   | { status: "idle" }
@@ -22,6 +26,22 @@ type State =
 function toNumber(value: string | null, fallback: number): number {
   const n = Number(value);
   return value !== null && Number.isFinite(n) ? n : fallback;
+}
+
+// Backend rules for a round trip: same airline, and the return departs
+// after the outbound arrives. Returns the reason a return flight can't be picked.
+function returnProblem(
+  outbound: FlightResult | null,
+  ret: FlightResult,
+): string | undefined {
+  if (!outbound) return undefined;
+  if (ret.airline.id !== outbound.airline.id) {
+    return "Must be on the same airline as your outbound flight";
+  }
+  if (Date.parse(ret.departureTime) <= Date.parse(outbound.arrivalTime)) {
+    return "Departs before your outbound flight arrives";
+  }
+  return undefined;
 }
 
 export function FlightsClient() {
@@ -53,6 +73,23 @@ export function FlightsClient() {
 
   const [state, setState] = useState<State>({ status: "idle" });
   const [reloadKey, setReloadKey] = useState(0);
+
+    // round trips: the flights the traveller picked (kept when the page changes)
+  const [pickedOutbound, setPickedOutbound] = useState<FlightResult | null>(null);
+  const [pickedReturn, setPickedReturn] = useState<FlightResult | null>(null);
+
+  // a different route or dates is a new trip: forget the picks
+  const tripKey = `${initial.origin}|${initial.destination}|${initial.departureDate}|${initial.returnDate}`;
+  useEffect(() => {
+    setPickedOutbound(null);
+    setPickedReturn(null);
+  }, [tripKey]);
+
+  function pickOutbound(flight: FlightResult) {
+    setPickedOutbound(flight);
+    // a return flight that no longer fits the new outbound is dropped
+    if (pickedReturn && returnProblem(flight, pickedReturn)) setPickedReturn(null);
+  }
 
   useEffect(() => {
     if (!hasSearch) {
@@ -171,7 +208,18 @@ export function FlightsClient() {
               />
             ) : (
               state.data.outbound.data.map((f) => (
-                <FlightCard key={f.id} flight={f} />
+                <FlightCard
+                  key={f.id}
+                  flight={f}
+                  selection={
+                    state.data.tripType === "round-trip"
+                      ? {
+                          selected: pickedOutbound?.id === f.id,
+                          onSelect: () => pickOutbound(f),
+                        }
+                      : undefined
+                  }
+                />
               ))
             )}
           </section>
@@ -186,10 +234,38 @@ export function FlightsClient() {
                 />
               ) : (
                 state.data.return.data.map((f) => (
-                  <FlightCard key={f.id} flight={f} />
+                  <FlightCard
+                    key={f.id}
+                    flight={f}
+                    selection={{
+                      selected: pickedReturn?.id === f.id,
+                      disabledReason: returnProblem(pickedOutbound, f),
+                      onSelect: () => setPickedReturn(f),
+                    }}
+                  />
                 ))
               )}
             </section>
+          )}
+
+          {state.data.tripType === "round-trip" && (
+            <Card className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 p-4">
+              <p className="text-sm text-slate-700">
+                {pickedOutbound && pickedReturn
+                  ? `Outbound ${pickedOutbound.flightNumber} and return ${pickedReturn.flightNumber} selected.`
+                  : "Select one outbound and one return flight to continue."}
+              </p>
+              {pickedOutbound && pickedReturn ? (
+                <Link
+                  href={`/flights/${pickedOutbound.id}?returnFlightId=${pickedReturn.id}`}
+                  className={buttonClasses("primary", "md")}
+                >
+                  Continue
+                </Link>
+              ) : (
+                <Button disabled>Continue</Button>
+              )}
+            </Card>
           )}
 
           <Pagination
