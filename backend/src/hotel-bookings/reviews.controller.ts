@@ -90,7 +90,18 @@ export class ReviewsController {
   remove(@CurrentUser('id') userId: string, @Param('id', ParseObjectIdPipe) id: string) {
     return this.service.remove(userId, id);
   }
-
+  @Get('hotel-bookings/:id/review')
+  @Roles(Role.User)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'HTL-23 / GEN-10: my review of this reservation, also when it is hidden' })
+  @ApiOkResponse({ description: 'The review, including isHidden' })
+  @ApiBadRequestResponse({ description: 'Malformed id' })
+  @ApiUnauthorizedResponse({ description: 'Not logged in, or the session expired' })
+  @ApiForbiddenResponse({ description: 'Registered users only' })
+  @ApiNotFoundResponse({ description: 'You have not reviewed this reservation' })
+  mine(@CurrentUser('id') userId: string, @Param('id', ParseObjectIdPipe) bookingId: string) {
+    return this.service.findMineForBooking(userId, bookingId);
+  }
   @Public()
   @Get('hotels/:id/reviews')
   @ApiOperation({ summary: 'HTL-24: rating summary + reviews (newest first, 10 per page)' })
