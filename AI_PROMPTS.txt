@@ -1381,6 +1381,22 @@ Help me to do frontend for hotel reviews and the hotel moderator reservations vi
 How the output was used:
 Used the generated pages and components as the base of app/(user)/reviews, app/(moderator)/moderator/hotel-reservations, components/hotel-bookings and lib/hotel-bookings, then tested every flow in the browser against the backend with a user and a hotel moderator account.
 ================================================
+================================================
+Date: 2026-12-06
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-11, FLT-19
+Category: Flight details booking link
+Prompt:
+The booking page is /flight-bookings/new?flightId=<id>&cabinClass=<cabin>, plus &returnFlightId=<id> for round trips. 
+Add a Book button for each cabin on the flight details page that links to it. For round-trip searches, let the traveller 
+select one outbound and one return flight, disable return flights the backend would reject (different airline, or departing before the outbound arrives), 
+and pass returnFlightId on to the details page, which should offer Book only for cabins both flights have.
+How the output was used: Edited FlightCard.tsx (Select button for round trips), FlightsClient.tsx (picked flights and a Continue bar), 
+FlightDetailsClient.tsx (Book link per cabin, loads the return flight, shared card for both flights) and wrapped the page in Suspense in [id]/page.tsx. 
+I checked the code with typecheck, lint and build. In the browser I tested a round-trip search with a test return flight I added to 
+MongoDB: selecting both flights, Continue, the cabin rule, and that Book opens the booking page with returnFlightId in the URL. I did not test Reserve or checkout.
+================================================
 
 Date: 2026-12-05
 Student: Habiba Ahmed
