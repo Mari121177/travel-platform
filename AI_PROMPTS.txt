@@ -1396,3 +1396,43 @@ How the output was used: Edited FlightCard.tsx (Select button for round trips), 
 FlightDetailsClient.tsx (Book link per cabin, loads the return flight, shared card for both flights) and wrapped the page in Suspense in [id]/page.tsx. 
 I checked the code with typecheck, lint and build. In the browser I tested a round-trip search with a test return flight I added to 
 MongoDB: selecting both flights, Continue, the cabin rule, and that Book opens the booking page with returnFlightId in the URL. I did not test Reserve or checkout.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: Flight booking flow (passenger details, baggage, booking summary)
+Category: Flight booking form
+Prompt:
+Build the flight booking page at /flight-bookings/new?flightId=<id>&cabinClass=<cabin> using the real backend API from Swagger, native fetch and the shared client only. It needs a passenger details form for each passenger, extra baggage selection, field-level validation errors from the backend, a booking summary with the fare and baggage fee, and loading, error and empty states.
+How the output was used: I used the generated code as a starting point inside my own route folder. I read the request and response shapes from Swagger, tested the form with valid and invalid data, and ran typecheck, lint and build before opening PR #89.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: Flight booking flow (seat hold)
+Category: Seat hold and link to checkout
+Prompt:
+Add a Reserve button that creates a seat hold through the backend. After the hold succeeds, show the hold and link to /checkout/flight/<bookingId>. Do not edit the checkout page, because it belongs to Habiba Ahmed. Handle errors such as seats no longer available or an expired hold.
+How the output was used: I only link to the fixed checkout route and did not change any checkout file. I tested the hold and then paid on Habiba's checkout page, and the booking became Confirmed.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: FLT-09
+Category: My flight bookings, booking details, cancellation preview and cancel
+Prompt:
+Build /flight-bookings with All, Upcoming, Past and Cancelled tabs, and a booking details page. On the details page add a Cancel booking button that first shows a cancellation preview dialog with the refund percentage and refund amount from the backend, asks for confirmation before cancelling, and then shows the Cancelled status and refund. Include loading, error and empty states.
+How the output was used: The refund percentage and amount come from the backend preview, not from frontend calculations. The destructive action needs confirmation in a dialog. I tested all four tabs, the cancel dialog and the Cancelled status. The dialog showed 0% refund and $0.00 because the airline has no cancellation tiers (FLT-09), which is correct behavior.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: FLT-09
+Category: E-ticket download and end-to-end testing with Stripe
+Prompt:
+Add a Download e-ticket button on the booking details page. After Habiba's checkout (PR #87) and my PR #89 were merged into develop, guide me step by step to test the flow locally: put the Stripe publishable key only in frontend/.env.local, run the Stripe CLI listener, put the whsec_ value only in backend/.env, restart the backend and frontend, then hold a seat, pay with the Stripe test card, download the e-ticket, check the cancellation preview, cancel, and check the refund status page and the four tabs. Do not use force or push to develop or main.
+How the output was used: I confirmed .env.local and backend/.env were git-ignored before and after saving the keys. Payment succeeded and the listener showed payment_intent.succeeded with a 200 response. The booking became Confirmed (FB-T6FKR4) and the e-ticket PDF showed the correct reference, passenger and total. After cancelling, the status changed to Cancelled and the refund status page showed no refund. I noticed checkout shows arrival 12:30 while my details page shows 10:30, and reported it to Mariam without changing Habiba's page. No keys or .env files were committed.
