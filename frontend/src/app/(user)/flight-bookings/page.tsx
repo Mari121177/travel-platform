@@ -1,12 +1,14 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { MyBookingsClient } from "./_components/MyBookingsClient";
 
 export default function FlightBookingsPage() {
   return (
-    <RoutePlaceholder
-      title="My flight bookings"
-      owner="Adala"
-      requirements={["FLT-25", "GEN-05", "GEN-04"]}
-      description="Show upcoming, past and cancelled flight bookings with reference, flight, date, passengers, cabin and status."
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="My flight bookings"
+        description="Upcoming, past and cancelled flights."
+      />
+      <MyBookingsClient />
+    </div>
   );
 }

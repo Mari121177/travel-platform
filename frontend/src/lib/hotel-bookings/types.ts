@@ -104,3 +104,52 @@ export interface RefundInfo {
   status?: string; // Pending | Refunded | Failed
   amount?: number;
 }
+
+// ---------- reviews (HTL-23, HTL-24, HTL-26) ----------
+export interface Review {
+  _id: string;
+  bookingId: string;
+  hotelId: string;
+  userId: string;
+  rating: number; // 1-5
+  comment?: string | null;
+  isHidden?: boolean;
+  reply?: string | null; // reply from the hotel moderator
+  repliedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  author?: { _id: string; name: string };
+}
+
+// GET /api/hotels/:id/reviews (public, newest first, 10 per page)
+export interface ReviewsPage {
+  ratingAvg: number;
+  ratingCount: number;
+  data: Review[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+// ---------- moderator reservations (HTL-22) ----------
+export type ReservationStatus = "PendingPayment" | "Confirmed" | "Cancelled" | "Expired";
+
+export interface ModeratorReservation {
+  _id: string;
+  userId: string;
+  hotelName: string;
+  checkIn: string;
+  checkOut: string;
+  status: BookingStatus;
+  reference?: string | null;
+  totalPrice: number;
+  rooms: BookedRoom[];
+  guest: { _id: string; name: string; email: string | null };
+}
+
+export interface ModeratorReservationPage {
+  data: ModeratorReservation[];
+  total: number;
+  page: number;
+  limit: number;
+}
