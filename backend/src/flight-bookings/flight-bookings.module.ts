@@ -4,6 +4,10 @@ import { Airline, AirlineSchema } from '../airlines/airline.schema';
 import { Cabin, CabinSchema } from '../flights/cabin.schema';
 import { Flight, FlightSchema } from '../flights/flight.schema';
 import { NotificationsModule } from '../notifications/notifications.module';
+import {
+  Airport,
+  AirportSchema,
+} from '../reference-data/schemas/airport.schema';
 import { ETicketService } from './e-ticket.service';
 import { FlightBookingsController } from './flight-bookings.controller';
 import { FlightBookingsService } from './flight-bookings.service';
@@ -24,6 +28,7 @@ import {
       { name: Cabin.name, schema: CabinSchema },
       { name: Flight.name, schema: FlightSchema },
       { name: Airline.name, schema: AirlineSchema },
+      { name: Airport.name, schema: AirportSchema },
     ]),
   ],
   controllers: [FlightBookingsController, FlightPassengersController],
