@@ -11,15 +11,19 @@ import { Button } from "@/components/ui/Button";
 type FavType = "hotel" | "itinerary";
 
 async function isAlreadySaved(type: FavType, targetId: string) {
-  for (let page = 1; page <= 10; page++) {
+  // Check every page: favourites are returned newest first, 10 per page.
+  let page = 1;
+  let totalPages = 1;
+  do {
     const raw = await api.get<{
       items?: { type?: string; targetId?: string }[];
       totalPages?: number;
     }>("/favorites", { query: { page } });
     if (raw.items?.some((f) => f.type === type && f.targetId === targetId))
       return true;
-    if (page >= (raw.totalPages ?? 1)) break;
-  }
+    totalPages = raw.totalPages ?? 1;
+    page += 1;
+  } while (page <= totalPages);
   return false;
 }
 
@@ -32,15 +36,22 @@ export function FavouriteButton({
 }) {
   const { status } = useAuth();
   const [saved, setSaved] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (status !== "authenticated") return;
     let cancelled = false;
+    setChecking(true);
     isAlreadySaved(type, targetId)
-      .then((v) => !cancelled && setSaved(v))
-      .catch(() => undefined);
+      .then((v) => {
+        if (!cancelled) setSaved(v);
+      })
+      .catch(() => undefined) // a duplicate save is handled by the 409 below
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -60,7 +71,9 @@ export function FavouriteButton({
     setError(null);
     try {
       if (saved) {
-        await api.delete(`/favorites/${type}/${targetId}`);
+        await api.delete(
+          `/favorites/${type}/${encodeURIComponent(targetId)}`,
+        );
         setSaved(false);
       } else {
         await api.post("/favorites", { type, targetId });
@@ -79,6 +92,7 @@ export function FavouriteButton({
       <Button
         variant={saved ? "secondary" : "outline"}
         loading={busy}
+        disabled={checking}
         onClick={() => void toggle()}
         aria-pressed={saved}
       >

@@ -1,26 +1,19 @@
 import { api } from "@/lib/api/client";
-import type { Review, ReviewsPage } from "./types";
-
-const MAX_PAGES = 10; // looks at the newest 100 reviews of the hotel
+import { ApiError } from "@/lib/api/errors";
+import type { Review } from "./types";
 
 /**
- * The backend has no "my review of this reservation" endpoint, so this looks for it in the
- * hotel's public review list (newest first). A review hidden by a moderator is not in that list.
- * Returns null when no review of this reservation is found.
+ * The logged-in user's review of one reservation, also when a moderator has hidden it
+ * (GET /api/hotel-bookings/:id/review, owner only). Returns null when there is none (404).
  */
 export async function findReviewForBooking(
-  hotelId: string,
   bookingId: string,
   signal?: AbortSignal,
 ): Promise<Review | null> {
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const result = await api.get<ReviewsPage>(`/hotels/${hotelId}/reviews`, {
-      query: { page },
-      signal,
-    });
-    const found = result.data.find((review) => review.bookingId === bookingId);
-    if (found) return found;
-    if (page * result.limit >= result.total) return null;
+  try {
+    return await api.get<Review>(`/hotel-bookings/${bookingId}/review`, { signal });
+  } catch (error) {
+    if (error instanceof ApiError && error.isNotFound) return null;
+    throw error;
   }
-  return null;
 }

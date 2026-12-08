@@ -1336,6 +1336,17 @@ Prompt:
 Fix conflicts
 How the output was used:
 Changed files: BookingDetails.tsx, BookingList.tsx, NewBookingForm.tsx, lib/hotel-bookings/format.ts, lib/hotel-bookings/types.ts, plus the new RefundStatus.tsx.
+
+================================================
+Date: 2026-12-05
+Student: Malk
+Tool: Claude
+Related Requirement: FLT-30, FLT-04, FLT-05
+Prompt:
+Asked Claude for two read endpoints so the airline moderator pages can list the airline's flights and load a flight with its cabin ids.
+How the output was used:
+Starting point for my module; reviewed it, built and linted it, and tested the endpoints in Swagger.
+================================================
 Date: 2026-11-28
 Student: Hana Esam
 Tool: Claude
