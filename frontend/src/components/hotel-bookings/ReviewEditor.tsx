@@ -28,7 +28,7 @@ export function ReviewEditor({ bookingId }: { bookingId: string }) {
       const booking = await api.get<HotelBooking>(`/hotel-bookings/${bookingId}`, { signal });
       const review =
         booking.status === "Completed"
-          ? await findReviewForBooking(booking.hotelId, booking._id, signal)
+          ? await findReviewForBooking(booking._id, signal)
           : null;
       return { booking, review };
     },
@@ -153,9 +153,7 @@ function ReviewForm({ booking, review, onNotice, onChanged }: ReviewFormProps) {
       const conflict = error instanceof ApiError && error.isConflict;
       setErrors(
         conflict
-          ? [
-              "This stay already has a review. If you cannot see it here, it may have been hidden by a moderator.",
-            ]
+          ? ["This stay already has a review. Reload the page to see it."]
           : getErrorMessages(error),
       );
     } finally {
@@ -193,6 +191,13 @@ function ReviewForm({ booking, review, onNotice, onChanged }: ReviewFormProps) {
         )}
       </CardHeader>
       <div className="space-y-5 px-5 py-5 sm:px-6">
+        {review?.isHidden && (
+          <Alert variant="warning" title="Your review is hidden">
+            A moderator has hidden this review, so only you and the administrators can see it. You can
+            still edit or delete it.
+          </Alert>
+        )}
+
         <StarInput
           label="Your rating"
           value={rating}
