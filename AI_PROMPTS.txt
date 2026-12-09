@@ -1411,6 +1411,16 @@ MongoDB: selecting both flights, Continue, the cabin rule, and that Book opens t
 Date: 2026-12-07
 Student: Malk
 Tool: Claude
+Related Requirement: FLT-01, FLT-03 to FLT-06, FLT-08, FLT-09, FLT-29, FLT-30
+Prompt:
+Asked Claude for the Next.js airline moderator pages: dashboard, profile and logo, policies, flights list, create and edit flight, cabins, bookings and CSV export.
+How the output was used:
+Starting point for my pages; reviewed it, ran lint and build, and tested the pages and API calls.
+================================================
+================================================
+Date: 2026-12-07
+Student: Malk
+Tool: Claude
 Related Requirement: BLG-01 to BLG-13, GEN-08, GEN-09
 Prompt:
 Asked Claude for the Next.js blog pages: story list with search and tags, post page with likes and comments, author page, editor with images and tags, my posts, and reporting.
