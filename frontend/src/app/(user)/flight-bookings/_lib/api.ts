@@ -1,5 +1,6 @@
 import { api, refreshSession } from "@/lib/api/client";
 import { ApiError, extractMessages, readPayload } from "@/lib/api/errors";
+import type { FlightTimes } from "./flightTimes";
 import type {
   BookingGroup,
   CancelPreview,
@@ -33,6 +34,11 @@ export function getCancelPreview(id: string) {
 
 export function cancelFlightBooking(id: string) {
   return api.post<FlightBookingView>(`/flight-bookings/${id}/cancel`);
+}
+
+/** Airport local times and time zones of a flight (GEN-06). */
+export function getFlightTimes(id: string) {
+  return api.get<FlightTimes>(`/flights/${id}`);
 }
 
 /** The e-ticket is a PDF, so it is fetched as a blob and saved by the browser. */

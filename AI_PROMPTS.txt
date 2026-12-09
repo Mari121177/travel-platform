@@ -1417,6 +1417,16 @@ Asked Claude for the Next.js airline moderator pages: dashboard, profile and log
 How the output was used:
 Starting point for my pages; reviewed it, ran lint and build, and tested the pages and API calls.
 ================================================
+================================================
+Date: 2026-12-07
+Student: Malk
+Tool: Claude
+Related Requirement: BLG-01 to BLG-13, GEN-08, GEN-09
+Prompt:
+Asked Claude for the Next.js blog pages: story list with search and tags, post page with likes and comments, author page, editor with images and tags, my posts, and reporting.
+How the output was used:
+Starting point for my pages; reviewed it, ran lint and build, and tested the pages and API calls.
+================================================
 Date: 2026-12-07
 Student: Adala Hussein
 Tool: Claude
@@ -1482,4 +1492,90 @@ The payment succeeded but the booking was not confirmed. Here are my logs.
 How the output was used:
 Found the Stripe webhook secret in my .env did not match stripe listen.
 Updated it, restarted, and re-tested: the booking was confirmed.
+================================================
+
+
+
+================================================
+Date: 2026-12-01
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Category: Code generation
+Prompt:
+Build the My itineraries page (/itineraries) and the create form (/itineraries/new) for the Next.js frontend: a paginated list of the user's itineraries with title, Public/Private badge, country names, start date and day count, delete with a confirmation dialog, and a create form with title (max 100 characters), a multi-country picker, start date and visibility. Include loading, error and empty states.
+How the output was used:
+Used the generated pages and the shared helpers (types.ts and useCountries.ts) as the base for the itineraries list and the create form, and checked them against the itineraries API. Copilot's review found three issues, which I fixed: the list now shows the day count from dayCount, dates are formatted in UTC so they do not show a day early, and the list refetches when the requested page becomes empty after a delete. A second review found that overlapping requests could let a stale response overwrite the current page, which I also fixed. Lint and build pass. The PR was approved and merged (#81).
+================================================
+
+================================================
+Date: 2026-12-02
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-03, ITN-14, ITN-18, ITN-28
+Category: Code generation
+Prompt:
+Build the itinerary detail page (/itineraries/[id]): a header with title, visibility, countries, start date and day count, a budget summary from GET /itineraries/:id/budget-summary (total, categories, exchange-rate date and a stale-rate notice), city groups, a day-by-day view with activities, budget entries and transport costs, and an Export PDF button. Include loading, error and empty states.
+How the output was used:
+Used the generated page and the detail.ts helpers as the base for the detail page. I tested it against the real API with day, activity and budget entries in USD and EGP, and the converted totals were correct. Copilot's review found three issues, which I fixed: Edit and Export are now shown only to the owner, the PDF export goes through the API client's session refresh and retry flow, and money amounts keep fixed decimal places (JPY). Lint and build pass. The PR was approved and merged (#83).
+================================================
+
+================================================
+Date: 2026-12-02
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-08, ITN-05
+Category: Code generation
+Prompt:
+Fix the two Copilot review issues on my itinerary editor PR (overlapping refetches could overwrite newer data with stale responses, and a failed refresh after saving unmounted the editor and lost unsaved edits), and add day reordering with up and down buttons.
+How the output was used:
+Added a request sequence counter and a retry banner that keeps the editor mounted to the edit page, and added dayCount, onMove and the Up/Down/Delete buttons to DayRow, calling PATCH /itineraries/:id/days/reorder with the day id and the new position (1 = first day). The first build failed with type errors (the new dayCount prop and dayNumber possibly undefined), which I fixed by following the suggested changes. I tested moving days in the browser (first Up and last Down are disabled, days renumber), ran lint and build, replied to Copilot's threads and pushed. The PR was approved and merged (#84).
+================================================
+
+================================================
+Date: 2026-12-04
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-21, GEN-05, BON-02
+Category: Code generation
+Prompt:
+Build the public itineraries and favourites pages: /itineraries/public with search by keyword, country, city and minimum and maximum days with pagination, /itineraries/public/[id] as a read-only view with the author, days, activities and budget entries, a Clone button with a confirmation for logged-in users (a Log in prompt for guests), a reusable FavouriteButton for hotels and itineraries, and /favourites with a paginated list and remove with a confirmation. Use only the shared components and the native fetch client, with loading, error and empty states.
+How the output was used:
+Used the generated pages, the reusable components/favourites/FavouriteButton.tsx and local helpers in public/_lib/itinerary.ts so the PR does not depend on other unmerged pages. I tested the guest and logged-in flows manually against the local backend: search, the empty state, clone, save and unsave, and remove all work. Lint and build pass. Copilot's review then raised three issues (stale search results, a favourites lookup limited to 10 pages, and the button not disabled during the lookup), which I fixed in a follow-up PR (#97). The PR was approved and merged (#86).
+================================================
+
+================================================
+Date: 2026-12-08
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-21, ITN-25, ITN-26, BON-02
+Category: Planning
+Prompt:
+I pasted my closed pull requests (#81, #83, #84, #86) and the Milestone 2 plan and asked what is missing for my task and how many of my 6 allowed PRs are left.
+How the output was used:
+Found that #86 had been merged with three Copilot issues still open (stale public search results, favourites lookup limited to 10 pages, and the favourite button not disabled during the lookup), and that hotels and flights for itinerary city groups (ITN-25, ITN-26) were not built yet. I planned two last PRs: a small fix PR and the ITN-25/26 PR.
+================================================
+
+================================================
+Date: 2026-12-08
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-21, BON-02
+Category: Code generation
+Prompt:
+Fix the three open Copilot issues from PR #86: ignore superseded public search responses, check all pages of favourites when looking up whether an item is saved, and disable the favourite button until that lookup finishes. I attached a zip of my frontend src from develop.
+How the output was used:
+Added a request sequence guard to the public search page and an all-pages lookup with a checking state to FavouriteButton (also encoded the id in the delete URL). The change type-checks. I copied the two files into a new branch, ran lint and build, committed and opened the PR. Mariam approved and merged it (#97).
+================================================
+================================================
+Date: 2026-12-09
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-25, ITN-26
+Category: Code generation
+Prompt:
+Add hotels for each city group (GET /itineraries/:id/hotels) and flights to the first city (GET /itineraries/:id/flights) to the owner's itinerary detail page, reusing the existing hotel and flight cards, with loading, error and empty states. I attached my Swagger file and a zip of my frontend src from develop.
+How the output was used:
+Created trip.ts (readers for both responses), HotelsSection.tsx and FlightsSection.tsx, and added both sections to the detail page for the owner only. Swagger does not describe the response bodies, so the parsing is defensive and I will check it against real responses and adjust it if a field name differs. The flights section reuses Ghada's AirportPicker and FlightCard without editing her files. Lint and build pass. I copied the files into a new branch from develop and opened the PR.
+================================================
 ================================================
