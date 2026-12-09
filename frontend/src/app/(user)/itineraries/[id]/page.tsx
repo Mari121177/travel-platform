@@ -13,6 +13,8 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Spinner } from "@/components/ui/Spinner";
+import { FlightsSection } from "./_components/FlightsSection";
+import { HotelsSection } from "./_components/HotelsSection";
 import { downloadFile } from "../_lib/download";
 import { formatDate } from "../_lib/types";
 import { useCountries } from "../_lib/useCountries";
@@ -267,6 +269,13 @@ export default function ItineraryDetailPage() {
             ))}
           </ul>
         </section>
+      )}
+
+      {isOwner && (
+        <>
+          <HotelsSection itineraryId={id} />
+          <FlightsSection itineraryId={id} />
+        </>
       )}
 
       <section aria-labelledby="days-heading" className="space-y-4">
