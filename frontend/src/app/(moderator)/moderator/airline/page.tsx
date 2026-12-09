@@ -1,12 +1,18 @@
-import { RoutePlaceholder } from "@/components/layout/RoutePlaceholder";
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { DashboardClient } from "./_components/DashboardClient";
 
+export const metadata: Metadata = { title: "Airline dashboard" };
+
+// FLT-01, FLT-30: overview of the moderator's airline
 export default function AirlineDashboardPage() {
   return (
-    <RoutePlaceholder
-      title="Airline dashboard"
-      owner="Malk"
-      requirements={["FLT-01", "FLT-03", "FLT-30"]}
-      description="Overview of the assigned airline: profile completeness, flights and their status."
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="Airline dashboard"
+        description="Your airline, setup progress and next departures."
+      />
+      <DashboardClient />
+    </div>
   );
 }
