@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api/client";
 import { getErrorMessages } from "@/lib/api/errors";
 import { buttonClasses } from "@/lib/ui";
@@ -38,6 +38,8 @@ export default function PublicItinerariesPage() {
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[] | null>(null);
 
+  const loadSeq = useRef(0);
+
   const { countries } = useCountries();
   const countryNames = useMemo(
     () => new Map(countries.map((c) => [c.code, c.name])),
@@ -45,17 +47,20 @@ export default function PublicItinerariesPage() {
   );
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setErrors(null);
     try {
       const raw = await api.get<unknown>("/itineraries/public/search", {
         query: { ...applied, page },
       });
+      if (seq !== loadSeq.current) return; // a newer search superseded this one
       setData(normalizeList<Itinerary>(raw, page));
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       setErrors(getErrorMessages(e));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [applied, page]);
 

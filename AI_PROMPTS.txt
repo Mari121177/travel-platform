@@ -1336,6 +1336,17 @@ Prompt:
 Fix conflicts
 How the output was used:
 Changed files: BookingDetails.tsx, BookingList.tsx, NewBookingForm.tsx, lib/hotel-bookings/format.ts, lib/hotel-bookings/types.ts, plus the new RefundStatus.tsx.
+
+================================================
+Date: 2026-12-05
+Student: Malk
+Tool: Claude
+Related Requirement: FLT-30, FLT-04, FLT-05
+Prompt:
+Asked Claude for two read endpoints so the airline moderator pages can list the airline's flights and load a flight with its cabin ids.
+How the output was used:
+Starting point for my module; reviewed it, built and linted it, and tested the endpoints in Swagger.
+================================================
 Date: 2026-11-28
 Student: Hana Esam
 Tool: Claude
@@ -1405,4 +1416,70 @@ Prompt:
 Asked Claude for the Next.js blog pages: story list with search and tags, post page with likes and comments, author page, editor with images and tags, my posts, and reporting.
 How the output was used:
 Starting point for my pages; reviewed it, ran lint and build, and tested the pages and API calls.
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: Flight booking flow (passenger details, baggage, booking summary)
+Category: Flight booking form
+Prompt:
+Build the flight booking page at /flight-bookings/new?flightId=<id>&cabinClass=<cabin> using the real backend API from Swagger, native fetch and the shared client only. It needs a passenger details form for each passenger, extra baggage selection, field-level validation errors from the backend, a booking summary with the fare and baggage fee, and loading, error and empty states.
+How the output was used: I used the generated code as a starting point inside my own route folder. I read the request and response shapes from Swagger, tested the form with valid and invalid data, and ran typecheck, lint and build before opening PR #89.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: Flight booking flow (seat hold)
+Category: Seat hold and link to checkout
+Prompt:
+Add a Reserve button that creates a seat hold through the backend. After the hold succeeds, show the hold and link to /checkout/flight/<bookingId>. Do not edit the checkout page, because it belongs to Habiba Ahmed. Handle errors such as seats no longer available or an expired hold.
+How the output was used: I only link to the fixed checkout route and did not change any checkout file. I tested the hold and then paid on Habiba's checkout page, and the booking became Confirmed.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: FLT-09
+Category: My flight bookings, booking details, cancellation preview and cancel
+Prompt:
+Build /flight-bookings with All, Upcoming, Past and Cancelled tabs, and a booking details page. On the details page add a Cancel booking button that first shows a cancellation preview dialog with the refund percentage and refund amount from the backend, asks for confirmation before cancelling, and then shows the Cancelled status and refund. Include loading, error and empty states.
+How the output was used: The refund percentage and amount come from the backend preview, not from frontend calculations. The destructive action needs confirmation in a dialog. I tested all four tabs, the cancel dialog and the Cancelled status. The dialog showed 0% refund and $0.00 because the airline has no cancellation tiers (FLT-09), which is correct behavior.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: FLT-09
+Category: E-ticket download and end-to-end testing with Stripe
+Prompt:
+Add a Download e-ticket button on the booking details page. After Habiba's checkout (PR #87) and my PR #89 were merged into develop, guide me step by step to test the flow locally: put the Stripe publishable key only in frontend/.env.local, run the Stripe CLI listener, put the whsec_ value only in backend/.env, restart the backend and frontend, then hold a seat, pay with the Stripe test card, download the e-ticket, check the cancellation preview, cancel, and check the refund status page and the four tabs. Do not use force or push to develop or main.
+How the output was used: I confirmed .env.local and backend/.env were git-ignored before and after saving the keys. Payment succeeded and the listener showed payment_intent.succeeded with a 200 response. The booking became Confirmed (FB-T6FKR4) and the e-ticket PDF showed the correct reference, passenger and total. After cancelling, the status changed to Cancelled and the refund status page showed no refund. I noticed checkout shows arrival 12:30 while my details page shows 10:30, and reported it to Mariam without changing Habiba's page. No keys or .env files were committed.
+
+Date: 2026-12-05
+Student: Habiba Ahmed
+Tool: Claude
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, GEN-01, GEN-05
+Category: Code generation
+Prompt:
+Help me implement checkout with Stripe Elements and the notifications list,
+using the frontend foundation and my payments API.
+How the output was used:
+Reviewed and added the files on my branch, and set up the Stripe test key.
+Changed Pay to stay disabled until the card details are complete after testing
+showed a false "Payment failed" error. Tested in the browser with the hotel
+booking pages: policies, declined card and retry, successful payment, hold
+expired, notifications and refund status. Lint and build pass.
+================================================
+
+Date: 2026-12-05
+Student: Habiba Ahmed
+Tool: Claude
+Related Requirement: PAY-01
+Category: Debugging
+Prompt:
+The payment succeeded but the booking was not confirmed. Here are my logs.
+How the output was used:
+Found the Stripe webhook secret in my .env did not match stripe listen.
+Updated it, restarted, and re-tested: the booking was confirmed.
 ================================================
