@@ -123,11 +123,11 @@ export function BookingSummary({
                 {times && (
                   <>
                     <Row
-                      label="Departs"
+                      label="Departs (local time)"
                       value={localDateTime(times.departureLocal)}
                     />
                     <Row
-                      label="Arrives"
+                      label="Arrives (local time)"
                       value={localDateTime(times.arrivalLocal)}
                     />
                   </>
