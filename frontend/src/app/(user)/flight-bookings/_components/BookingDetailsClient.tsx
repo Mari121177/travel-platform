@@ -19,8 +19,10 @@ import {
   cancelFlightBooking,
   downloadETicket,
   getCancelPreview,
+  getFlightTimes,
   getMyFlightBooking,
 } from "../_lib/api";
+import { formatLocal, type FlightTimes } from "../_lib/flightTimes";
 import type { CancelPreview, FlightBookingView } from "../_lib/types";
 import { FlightStatusBadge } from "./FlightStatusBadge";
 import { HoldCountdown } from "./HoldCountdown";
@@ -38,6 +40,8 @@ export function BookingDetailsClient({ id }: { id: string }) {
   const [actionErrors, setActionErrors] = useState<string[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [outbound, setOutbound] = useState<FlightTimes | null>(null);
+  const [returnFlight, setReturnFlight] = useState<FlightTimes | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -56,6 +60,30 @@ export function BookingDetailsClient({ id }: { id: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const flightId = booking?.flightId;
+  const returnFlightId = booking?.returnFlightId;
+  useEffect(() => {
+    let cancelled = false;
+    setOutbound(null);
+    setReturnFlight(null);
+    if (!flightId) return;
+    getFlightTimes(flightId)
+      .then((f) => {
+        if (!cancelled) setOutbound(f);
+      })
+      .catch(() => {});
+    if (returnFlightId) {
+      getFlightTimes(returnFlightId)
+        .then((f) => {
+          if (!cancelled) setReturnFlight(f);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [flightId, returnFlightId]);
 
   async function openCancel() {
     setActionErrors(null);
@@ -175,8 +203,30 @@ export function BookingDetailsClient({ id }: { id: string }) {
             {booking.airlineName ?? "—"} · {booking.flightNumber ?? "—"} ·{" "}
             {booking.cabinClass}
           </p>
-          <p>Departs {formatDateTime(booking.departureTime)}</p>
-          <p>Arrives {formatDateTime(booking.arrivalTime)}</p>
+          <p>
+            Departs{" "}
+            {outbound
+              ? `${formatLocal(outbound.departureLocal)} (local time, ${outbound.origin.timeZone})`
+              : formatDateTime(booking.departureTime)}
+          </p>
+          <p>
+            Arrives{" "}
+            {outbound
+              ? `${formatLocal(outbound.arrivalLocal)} (local time, ${outbound.destination.timeZone})`
+              : formatDateTime(booking.arrivalTime)}
+          </p>
+          {returnFlight && (
+            <>
+              <p>
+                Return departs {formatLocal(returnFlight.departureLocal)} (local
+                time, {returnFlight.origin.timeZone})
+              </p>
+              <p>
+                Return arrives {formatLocal(returnFlight.arrivalLocal)} (local
+                time, {returnFlight.destination.timeZone})
+              </p>
+            </>
+          )}
           {booking.cancelledAt && (
             <p>Cancelled {formatDateTime(booking.cancelledAt)}</p>
           )}
