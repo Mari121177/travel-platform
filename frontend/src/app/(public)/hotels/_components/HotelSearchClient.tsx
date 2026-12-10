@@ -19,6 +19,7 @@ import {
   type HotelSearchParams,
   type HotelSearchResponse,
 } from "../_lib/api";
+import { DestinationPicker, type Destination } from "./DestinationPicker";
 import { HotelCard } from "./HotelCard";
 
 // Everything in the form is kept as text, exactly like the inputs hold it
@@ -37,13 +38,6 @@ interface SearchForm {
 }
 
 type FieldErrors = Partial<Record<keyof SearchForm, string>>;
-
-// One choice in the destination box: a city, or a whole country
-interface Destination {
-  label: string; // "Cairo, Egypt" or "Egypt (all cities)"
-  cityId: string;
-  countryCode: string;
-}
 
 // Today as YYYY-MM-DD in the user's own time zone
 function today(): string {
@@ -257,6 +251,12 @@ export function HotelSearchClient() {
     setErrors((e) => ({ ...e, destination: undefined }));
   }
 
+  // Clicking a suggestion: fill the box and remember its cityId or countryCode
+  function onDestinationPick(d: Destination) {
+    setForm((f) => ({ ...f, destination: d.label, cityId: d.cityId, countryCode: d.countryCode }));
+    setErrors((e) => ({ ...e, destination: undefined }));
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     const found = validate(form);
@@ -296,21 +296,14 @@ export function HotelSearchClient() {
     <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
       {/* ---------- Search form ---------- */}
       <form onSubmit={onSubmit} noValidate className="card-surface h-fit space-y-4 p-5 lg:sticky lg:top-24">
-        <Input
+        <DestinationPicker
           label="Destination"
-          placeholder="City or country, e.g. Cairo"
-          list="hotel-destinations"
-          autoComplete="off"
           value={form.destination}
-          onChange={(e) => onDestinationChange(e.target.value)}
+          destinations={destinations}
+          onTextChange={onDestinationChange}
+          onPick={onDestinationPick}
           error={errors.destination ?? (referenceError ? "Couldn't load destinations. Refresh the page." : null)}
         />
-        {/* The browser shows these as suggestions while the user types */}
-        <datalist id="hotel-destinations">
-          {destinations.map((d) => (
-            <option key={d.label} value={d.label} />
-          ))}
-        </datalist>
 
         <div className="grid grid-cols-2 gap-3">
           <Input
