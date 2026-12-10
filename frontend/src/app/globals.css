@@ -38,7 +38,10 @@
 
   h1,
   h2,
-  h3,
+  h3 {
+    @apply font-display font-semibold tracking-normal text-ink;
+  }
+
   h4 {
     @apply tracking-tight text-ink;
   }

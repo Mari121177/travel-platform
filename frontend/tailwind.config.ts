@@ -11,44 +11,47 @@ const config: Config = {
       },
     },
     extend: {
+      fontFamily: {
+        display: ["var(--font-display)", "Georgia", "serif"],
+      },
       colors: {
         brand: {
-          50: "#f7f1f9",
-          100: "#e8d6ed",
-          200: "#d7bce0",
-          300: "#b56bc0",
-          400: "#a44bb2",
-          500: "#9635a3",
-          600: "#7c1e8b",
-          700: "#6a1a78",
-          800: "#591661",
-          900: "#4e1e52",
-          950: "#2f0f32",
+          50: "#f5f2fc",
+          100: "#ebe4f9",
+          200: "#d9cdf6",
+          300: "#ac94f4", // Portage
+          400: "#8c6fd9",
+          500: "#7449b8",
+          600: "#643b9f", // Royal Purple - main buttons
+          700: "#553089",
+          800: "#452680",
+          900: "#371f76", // Meteorite
+          950: "#22124a",
         },
         accent: {
-          50: "#f7f1f9",
-          100: "#e8d6ed",
-          200: "#d7bce0",
-          300: "#c78fd2",
-          400: "#b56bc0",
-          500: "#a44bb2",
-          600: "#9635a3",
-          700: "#7c1e8b",
-          800: "#5a1765",
-          900: "#4e1e52",
-          950: "#2f0f32",
+          50: "#f8f3fa",
+          100: "#efe4f3",
+          200: "#e0cbe8",
+          300: "#c8a4d4", // Light Wisteria
+          400: "#b48cc4",
+          500: "#9a72ad",
+          600: "#86629f",
+          700: "#795695", // Butterfly Bush
+          800: "#5e4275",
+          900: "#4a345c",
+          950: "#2c1f37",
         },
-        canvas: "#f7f1f9",
-        ink: "#4e1e52",
-        muted: "#7a5c7e",
-        line: "#e8d6ed",
+        canvas: "#f7f5fc",
+        ink: "#371f76",
+        muted: "#795695",
+        line: "#e6def5",
       },
       borderRadius: {
         "4xl": "2rem",
       },
       boxShadow: {
-        card: "0 1px 2px rgba(78,30,82,0.05), 0 8px 24px -12px rgba(78,30,82,0.16)",
-        pop: "0 20px 50px -20px rgba(78,30,82,0.4)",
+        card: "0 1px 2px rgba(55,31,118,0.05), 0 8px 24px -12px rgba(55,31,118,0.16)",
+        pop: "0 20px 50px -20px rgba(55,31,118,0.4)",
       },
       keyframes: {
         "fade-in": {
