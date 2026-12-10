@@ -36,6 +36,16 @@ export class ItineraryFlightsQueryDto {
   origin!: string;
 
   @ApiPropertyOptional({
+    example: 'JFK',
+    description:
+      'Destination airport IATA within the itinerary city; defaults to the first airport in that city',
+  })
+  @IsOptional()
+  @Transform(upper)
+  @Matches(IATA, { message: 'destinationAirport must be a 3-letter IATA code' })
+  destinationAirport?: string;
+
+  @ApiPropertyOptional({
     example: '2026-12-27',
     description: 'Return date; defaults to the itinerary last day when roundTrip is true',
   })

@@ -15,18 +15,25 @@ const STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
   failed: { label: "Failed", variant: "danger" },
 };
 
-/** PAY-03: status of the refund of a cancelled reservation. A 404 from the API means there is no refund. */
-export function RefundStatus({ bookingId }: { bookingId: string }) {
+/** PAY-03: status of the refund of a cancelled flight booking or hotel reservation.
+ *  A 404 from the API means there is no refund. */
+export function RefundStatus({
+  bookingId,
+  type = "hotel",
+}: {
+  bookingId: string;
+  type?: "flight" | "hotel";
+}) {
   const load = useCallback(
     async (signal: AbortSignal): Promise<RefundInfo | null> => {
       try {
-        return await api.get<RefundInfo>(`/bookings/hotel/${bookingId}/refund`, { signal });
+        return await api.get<RefundInfo>(`/bookings/${type}/${bookingId}/refund`, { signal });
       } catch (error) {
         if (error instanceof ApiError && error.isNotFound) return null;
         throw error;
       }
     },
-    [bookingId],
+    [bookingId, type],
   );
   const { state, fetching, reload } = useRemote(load);
 

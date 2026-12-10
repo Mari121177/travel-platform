@@ -98,7 +98,14 @@ export class FlightsService {
         flight: flight._id,
         $expr: { $gt: [{ $add: ['$bookedSeats', '$heldSeats'] }, 0] },
       });
-      if (seatsTaken) throw new ConflictException('Airports cannot be changed once the flight has bookings');
+      const hasBookings = await this.bookings.hasBookingsForFlight(
+        String(flight._id),
+      );
+      if (seatsTaken || hasBookings) {
+        throw new ConflictException(
+          'Airports cannot be changed once the flight has bookings',
+        );
+      }
     }
     if (dep === arr) throw new BadRequestException('Departure and arrival airports must differ');
 
@@ -130,8 +137,12 @@ export class FlightsService {
       throw e;
     }
 
-    // FLT-05: notify passengers with Confirmed bookings (never blocks the update)
-    if (timeChanged) await this.notifyScheduleChange(flight, depZone, arrZone, oldDep);
+    // FLT-05: keep booking snapshots current, then notify Confirmed passengers
+    // (notifications never block the update).
+    if (timeChanged) {
+      await this.bookings.resyncFlightTimes(flight);
+      await this.notifyScheduleChange(flight, depZone, arrZone, oldDep);
+    }
     return this.view(flight);
   }
 

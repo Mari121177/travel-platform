@@ -92,6 +92,21 @@ export class HotelsController {
     return this.hotelsService.getHotelDetails(id, query.checkIn, query.checkOut);
   }
 
+  @Roles(Role.HotelModerator)
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary: "HTL-01: the moderator's own hotel, even when deactivated",
+  })
+  @ApiParam(HOTEL_ID)
+  @ApiOkResponse({ description: 'The hotel assigned to the moderator' })
+  @ApiUnauthorizedResponse(NOT_LOGGED_IN)
+  @ApiForbiddenResponse(NOT_YOUR_HOTEL)
+  @ApiNotFoundResponse({ description: 'Hotel not found' })
+  @Get(':id/manage')
+  findManaged(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.hotelsService.getManagedHotel(id, user);
+  }
+
   @Public()
   @ApiOperation({ summary: 'HTL-15: rooms free for the whole stay, with the total price' })
   @ApiParam(HOTEL_ID)

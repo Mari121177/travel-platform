@@ -13,6 +13,7 @@ import {
 } from '../reference-data/schemas/country.schema';
 import { Role } from '../common/enums/role.enum';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { ImageCleanupService } from './image-cleanup.service';
 import { toCostItems } from './budget-summary';
 import { CreateItineraryDto } from './dto/create-itinerary.dto';
 import { ListItinerariesQueryDto } from './dto/list-itineraries-query.dto';
@@ -57,6 +58,7 @@ export class ItinerariesService {
     @InjectModel(TransportCost.name)
     private readonly transportModel: Model<TransportCostDocument>,
     private readonly exchangeRates: ExchangeRatesService,
+    private readonly imageCleanup: ImageCleanupService,
   ) {}
 
   // ITN-01
@@ -263,8 +265,8 @@ export class ItinerariesService {
   /** ITN-07: when a day is deleted, what was planned on it goes too. */
   async deleteDayPlanItems(itineraryId: string, dayId: string) {
     const filter = { itineraryId, dayId };
+    await this.deleteActivitiesAndFiles(filter);
     await Promise.all([
-      this.activityModel.deleteMany(filter),
       this.budgetModel.deleteMany(filter),
       this.transportModel.deleteMany(filter),
     ]);
@@ -273,11 +275,24 @@ export class ItinerariesService {
   /** ITN-01: when an itinerary is deleted, everything planned in it goes too. */
   private async deleteAllPlanItems(itineraryId: Types.ObjectId) {
     const filter = { itineraryId };
+    await this.deleteActivitiesAndFiles(filter);
     await Promise.all([
-      this.activityModel.deleteMany(filter),
       this.budgetModel.deleteMany(filter),
       this.transportModel.deleteMany(filter),
     ]);
+  }
+
+  // GEN-08: deleting activities must not leave orphaned image files on disk.
+  private async deleteActivitiesAndFiles(filter: Record<string, unknown>) {
+    const activities = await this.activityModel
+      .find(filter)
+      .select('images')
+      .lean()
+      .exec();
+    const urls = activities.flatMap((a) => a.images ?? []);
+    await this.activityModel.deleteMany(filter);
+    if (urls.length === 0) return;
+    await this.imageCleanup.deleteUnusedFiles(urls);
   }
 
   private async assertCountriesExist(codes: string[]) {

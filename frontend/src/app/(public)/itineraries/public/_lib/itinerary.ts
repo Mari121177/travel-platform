@@ -39,6 +39,9 @@ export interface Activity {
   name: string;
   description?: string;
   time?: string | null;
+  cost?: number | null;
+  currency?: string | null;
+  images?: string[];
 }
 
 export interface BudgetEntry {
@@ -49,22 +52,43 @@ export interface BudgetEntry {
   currency: string;
 }
 
+export interface TransportCost {
+  _id?: string;
+  id?: string;
+  mode: string;
+  fromCityId?: string;
+  toCityId?: string;
+  fromCityName?: string;
+  toCityName?: string;
+  amount: number;
+  currency: string;
+}
+
 export interface CityGroup {
   cityId: string;
   cityName?: string;
   startDay: number;
   endDay: number;
+  dayCount?: number;
+  budgetSubtotals?: Record<string, number>;
 }
 
 export interface DayDetail extends ItineraryDay {
   cityName?: string;
   activities?: Activity[];
   budgetEntries?: BudgetEntry[];
+  transportCosts?: TransportCost[];
+}
+
+export interface CurrencyTotals {
+  total: number;
+  byCategory: Record<string, number>;
 }
 
 export interface ItineraryDetail extends Itinerary {
   days?: DayDetail[];
   cityGroups?: CityGroup[];
+  budgetTotals?: Record<string, CurrencyTotals>;
 }
 
 export function idOf(entity: { _id?: string; id?: string }): string {

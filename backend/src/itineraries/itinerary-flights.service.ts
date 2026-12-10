@@ -58,9 +58,16 @@ export class ItineraryFlightsService {
     const roundTrip = query.roundTrip || !!query.returnDate;
     const returnDate = roundTrip ? query.returnDate ?? lastDayDate : undefined;
 
-    // The seed has one airport per city. If a city ever gets more, this
-    // searches the first one; destination selection can be added then.
-    const destination = airports[0].iataCode;
+    // ITN-26: the user may target any airport in the city; default to the first.
+    const chosen = query.destinationAirport
+      ? airports.find((a) => a.iataCode === query.destinationAirport)
+      : airports[0];
+    if (!chosen) {
+      throw new BadRequestException(
+        `${query.destinationAirport} is not an airport in ${cityId}`,
+      );
+    }
+    const destination = chosen.iataCode;
     const search = {
       origin: query.origin,
       destination,
@@ -82,6 +89,7 @@ export class ItineraryFlightsService {
       itineraryId,
       cityId,
       cityName: city?.name ?? null,
+      destinationAirport: destination,
       destinationAirports: airports.map((a) => ({
         iataCode: a.iataCode,
         name: a.name,

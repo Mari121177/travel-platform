@@ -32,6 +32,10 @@ export interface AdminFlightBookingItem {
   destination: string; // IATA code
   departureTime: Date; // outbound departure
   arrivalTime: Date; // last arrival; for round-trip use the return leg
+  /** GEN-06: departure airport IANA time zone, when the airport is known. */
+  departureTimeZone?: string | null;
+  /** GEN-06: departure time in the departure airport's local time, e.g. 2026-12-20T10:00 */
+  departureLocal?: string | null;
   totalPrice: number; // platform currency
   status: AdminFlightBookingStatus;
   createdAt: Date;

@@ -26,6 +26,15 @@ export class AdminProvidersService {
     private readonly auditLogService: AuditLogService,
   ) {}
 
+  // ACC-13/ACC-15: providers for the admin dropdowns (active and deactivated).
+  async list() {
+    const [hotels, airlines] = await Promise.all([
+      this.hotelsService.listAllForAdmin(),
+      this.airlinesService.listAllForAdmin(),
+    ]);
+    return { hotels, airlines };
+  }
+
   // ACC-15: deactivate or reactivate a hotel or airline. Existing Confirmed
   // bookings stay valid; the provider is hidden from search and cannot be booked.
   async setActive(
@@ -68,18 +77,16 @@ export class AdminProvidersService {
 
     const recipients = new Set(moderators.map((u) => String(u._id)));
 
-    // Users with Confirmed bookings remain valid, but they should know.
-    if (!isActive) {
-      const guests =
-        type === ModeratorType.Hotel
-          ? await this.hotelBookingsService.getUserIdsWithConfirmedBookings(
-              providerId,
-            )
-          : await this.flightBookingsService.getUserIdsWithConfirmedBookingsForAirline(
-              providerId,
-            );
-      for (const guestId of guests) recipients.add(guestId);
-    }
+    // Users with Confirmed bookings remain valid either way, but they should know.
+    const guests =
+      type === ModeratorType.Hotel
+        ? await this.hotelBookingsService.getUserIdsWithConfirmedBookings(
+            providerId,
+          )
+        : await this.flightBookingsService.getUserIdsWithConfirmedBookingsForAirline(
+            providerId,
+          );
+    for (const guestId of guests) recipients.add(guestId);
 
     const notificationType = isActive
       ? NotificationType.PROVIDER_REACTIVATED

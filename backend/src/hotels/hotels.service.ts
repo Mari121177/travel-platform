@@ -391,10 +391,6 @@ export class HotelsService {
     if (q.minPrice !== undefined && q.maxPrice !== undefined && q.minPrice > q.maxPrice) {
       throw new BadRequestException('The minimum price cannot be higher than the maximum price.');
     }
-    if (q.rooms > q.guests) {
-      throw new BadRequestException('The number of rooms cannot be more than the number of guests.');
-    }
-
     // 1. Active hotels in the city / country (+ rating filter: unrated hotels excluded)
     const filter: Record<string, unknown> = { isActive: true };
     if (q.cityId) filter.cityId = q.cityId;
@@ -423,14 +419,23 @@ export class HotelsService {
       const rooms = byHotel.get(String(h._id)) ?? [];
       if (rooms.length < q.rooms) return [];
 
-      const capacity = [...rooms]
-        .sort((a, b) => b.maxOccupancy - a.maxOccupancy)
-        .slice(0, q.rooms)
-        .reduce((sum, r) => sum + r.maxOccupancy, 0);
-      if (capacity < q.guests) return [];
+      // HTL-12: a room qualifies when it can be part of a selection of
+      // q.rooms rooms whose combined occupancy covers the guests. The
+      // displayed/filtered price is the cheapest such qualifying room.
+      const qualifying = rooms.filter((room) => {
+        const others = rooms
+          .filter((r) => String(r._id) !== String(room._id))
+          .sort((a, b) => b.maxOccupancy - a.maxOccupancy)
+          .slice(0, q.rooms - 1);
+        return (
+          room.maxOccupancy +
+            others.reduce((sum, r) => sum + r.maxOccupancy, 0) >=
+          q.guests
+        );
+      });
+      if (qualifying.length === 0) return [];
 
-      // HTL-12: price = the hotel's cheapest free room
-      const cheapest = Math.min(...rooms.map((r) => r.pricePerNight));
+      const cheapest = Math.min(...qualifying.map((r) => r.pricePerNight));
       if (q.minPrice !== undefined && cheapest < q.minPrice) return [];
       if (q.maxPrice !== undefined && cheapest > q.maxPrice) return [];
 
@@ -608,6 +613,24 @@ export class HotelsService {
     return this.getHotelOrThrow(hotelId);
   }
 
+  // ACC-13/ACC-15: admin picks a hotel by name instead of pasting an id.
+  async listAllForAdmin() {
+    const hotels = await this.hotelModel
+      .find()
+      .select('name cityId countryCode isActive')
+      .sort({ name: 1 })
+      .lean()
+      .exec();
+    return hotels.map((hotel) => ({
+      id: String(hotel._id),
+      type: 'hotel' as const,
+      name: hotel.name,
+      cityId: hotel.cityId,
+      countryCode: hotel.countryCode,
+      isActive: hotel.isActive,
+    }));
+  }
+
   // ---------------------------------------------------------------
   // ACC-15: admin deactivates / reactivates a hotel (called by the admin module).
   // Existing Confirmed bookings stay valid; the hotel is just hidden and unbookable.
@@ -630,6 +653,17 @@ export class HotelsService {
   // ===============================================================
   // Helpers (private = only usable inside this class)
   // ===============================================================
+
+  // HTL-01: the moderator's own hotel, including a currently deactivated one,
+  // so they can still open and manage their dashboard.
+  async getManagedHotel(
+    hotelId: string,
+    user: AuthUser,
+  ): Promise<HotelDocument> {
+    const hotel = await this.getHotelOrThrow(hotelId);
+    this.assertCanManageHotel(user, hotel);
+    return hotel;
+  }
 
   // GEN-13: only the moderator assigned to THIS hotel may manage it.
   private assertCanManageHotel(user: AuthUser, hotel: HotelDocument): void {

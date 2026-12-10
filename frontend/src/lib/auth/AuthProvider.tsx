@@ -67,6 +67,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void loadCurrentUser();
   }, [loadCurrentUser]);
 
+  // ACC-06: when a request reports that the session expired, clear the user so
+  // route guards redirect to /login?next=...
+  useEffect(() => {
+    const onExpired = () => {
+      if (mountedRef.current && userRef.current) setUser(null);
+    };
+    window.addEventListener("auth:expired", onExpired);
+    return () => window.removeEventListener("auth:expired", onExpired);
+  }, [setUser]);
+
   const login = useCallback(
     async (email: string, password: string): Promise<AuthUser> => {
       const loggedIn = await api.post<AuthUser>(

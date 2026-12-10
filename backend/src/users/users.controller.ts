@@ -10,6 +10,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Role } from '../common/enums/role.enum';
 import type { Response } from 'express';
 import { clearAuthCookies } from '../auth/auth.cookies';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -53,6 +55,7 @@ export class UsersController {
 
   @Delete('me')
   @HttpCode(200)
+  @Roles(Role.User)
   @ApiOperation({
     summary:
       'Deactivate my account after confirmation. Blocked while I have upcoming Confirmed bookings (ACC-12)',

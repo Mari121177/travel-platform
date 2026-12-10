@@ -42,12 +42,20 @@ export interface FlightBookingView {
   status: FlightBookingStatus;
   flightId: string;
   returnFlightId: string | null;
+  returnFlightNumber?: string | null;
   flightNumber: string | null;
   airlineName: string | null;
   origin: string | null;
   destination: string | null;
   departureTime: string | null;
   arrivalTime: string | null;
+  // GEN-06: airport-local times ("YYYY-MM-DDTHH:mm") from the backend.
+  departureLocal?: string | null;
+  arrivalLocal?: string | null;
+  returnDepartureLocal?: string | null;
+  returnArrivalLocal?: string | null;
+  departureTimeZone?: string | null;
+  arrivalTimeZone?: string | null;
   cabinClass: string;
   passengers: BookingPassengerView[];
   baseFare: number;
@@ -75,6 +83,12 @@ export interface FlightBookingSummary {
   destination: string;
   departureTime: string;
   arrivalTime: string;
+  departureLocal?: string | null;
+  arrivalLocal?: string | null;
+  returnDepartureLocal?: string | null;
+  returnArrivalLocal?: string | null;
+  departureTimeZone?: string | null;
+  arrivalTimeZone?: string | null;
   roundTrip: boolean;
   returnFlightNumber: string | null;
   cabinClass: string;

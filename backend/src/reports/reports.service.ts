@@ -12,6 +12,7 @@ import { Post } from '../blog/schemas/post.schema';
 import { Comment } from '../blog/schemas/comment.schema';
 import { Like } from '../blog/schemas/like.schema';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { User, UserDocument } from '../users/schemas/user.schema';
 import { ReviewsService } from '../hotel-bookings/reviews.service';
 import { Review } from '../hotel-bookings/schemas/review.schema';
 import { Activity } from '../itineraries/schemas/activity.schema';
@@ -33,6 +34,7 @@ import { Report } from './schemas/report.schema';
 export class ReportsService {
   constructor(
     @InjectModel(Report.name) private readonly reportModel: Model<Report>,
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(Post.name) private readonly postModel: Model<Post>,
     @InjectModel(Comment.name) private readonly commentModel: Model<Comment>,
     @InjectModel(Like.name) private readonly likeModel: Model<Like>,
@@ -85,7 +87,7 @@ export class ReportsService {
     ]);
 
     return {
-      items,
+      items: await this.withDisplayInfo(items),
       page,
       limit: PAGE_SIZE,
       total,
@@ -96,7 +98,53 @@ export class ReportsService {
   async findOne(reportId: string) {
     const report = await this.reportModel.findById(reportId).lean().exec();
     if (!report) throw new NotFoundException('Report not found');
-    return report;
+    const [enriched] = await this.withDisplayInfo([report]);
+    return enriched;
+  }
+
+  /** GEN-10: show readable names/labels instead of raw Mongo ids. */
+  private async withDisplayInfo<T extends Record<string, any>>(reports: T[]) {
+    if (reports.length === 0) return reports;
+    const reporterIds = [
+      ...new Set(
+        reports
+          .map((r) => r.reporterId)
+          .filter(Boolean)
+          .map((id) => String(id)),
+      ),
+    ];
+    const users = reporterIds.length
+      ? await this.userModel
+          .find({ _id: { $in: reporterIds } })
+          .select('name')
+          .lean()
+          .exec()
+      : [];
+    const reporterNameById = new Map(
+      users.map((u) => [String(u._id), u.name] as const),
+    );
+
+    return Promise.all(
+      reports.map(async (report) => {
+        let targetLabel: string;
+        try {
+          targetLabel = (
+            await this.getTarget(
+              report.targetType,
+              String(report.targetId),
+            )
+          ).label;
+        } catch {
+          targetLabel = `Deleted ${report.targetType}`;
+        }
+        return {
+          ...report,
+          reporterName:
+            reporterNameById.get(String(report.reporterId)) ?? 'Deleted user',
+          targetLabel,
+        };
+      }),
+    );
   }
 
   // GEN-10: dismiss, hide the reported content, or delete it.
@@ -215,9 +263,27 @@ export class ReportsService {
     if (type === ReportTargetType.Review) {
       await this.reviewsService.setHidden(id, isHidden);
     } else {
+      // GEN-10: keep the post's visible comment count in step with hiding.
+      const previous =
+        type === ReportTargetType.Comment
+          ? await this.commentModel
+              .findById(id)
+              .select('postId isHidden')
+              .lean()
+              .exec()
+          : null;
       const model = this.modelFor(type);
       const result = await model.updateOne({ _id: id }, { $set: { isHidden } }).exec();
       if (result.matchedCount === 0) throw new NotFoundException('Content not found');
+
+      if (previous && Boolean(previous.isHidden) !== isHidden) {
+        await this.postModel
+          .updateOne(
+            { _id: previous.postId, commentCount: isHidden ? { $gt: 0 } : undefined },
+            { $inc: { commentCount: isHidden ? -1 : 1 } },
+          )
+          .exec();
+      }
     }
 
     return { label: target.label };

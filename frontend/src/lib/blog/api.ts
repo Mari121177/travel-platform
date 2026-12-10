@@ -61,13 +61,12 @@ export function deleteComment(commentId: string) {
   return api.delete<{ deleted: boolean }>(`/comments/${commentId}`);
 }
 
-// ---------- GEN-09: report a post or a comment ----------
-// If POST /api/reports in Swagger uses other field names, change them here only.
-export type ReportTarget = "post" | "comment";
+// ---------- GEN-09: report a post, comment, review or itinerary ----------
+export type ReportTarget = "post" | "comment" | "review" | "itinerary";
 
 export function createReport(input: { target: ReportTarget; targetId: string; reason: string }) {
   return api.post<unknown>("/reports", {
-    type: input.target,
+    targetType: input.target,
     targetId: input.targetId,
     reason: input.reason,
   });

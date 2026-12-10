@@ -111,6 +111,10 @@ export async function apiFetch<T>(
     const refreshed = await refreshSession();
     if (refreshed) {
       response = await send(path, { ...options, retryOnUnauthorized: false });
+    } else if (typeof window !== "undefined") {
+      // ACC-06: the session expired. Let the auth provider drop the user so
+      // route guards send them back to login instead of showing API errors.
+      window.dispatchEvent(new Event("auth:expired"));
     }
   }
 

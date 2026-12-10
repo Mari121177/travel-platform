@@ -48,8 +48,9 @@ export interface UploadedImage {
   mimeType: string;
 }
 
+// Includes a deactivated hotel, so the moderator can still manage it.
 export function getMyHotel(hotelId: string) {
-  return api.get<Hotel>(`/hotels/${hotelId}`);
+  return api.get<Hotel>(`/hotels/${hotelId}/manage`);
 }
 
 export function updateHotelProfile(hotelId: string, input: HotelProfileInput) {

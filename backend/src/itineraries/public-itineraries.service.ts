@@ -266,6 +266,7 @@ export class PublicItinerariesService {
                 time: a.time ?? null,
                 cost: a.cost ?? null,
                 currency: a.currency ?? null,
+                images: [...(a.images ?? [])],
               },
             ]
           : [];

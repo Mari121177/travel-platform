@@ -4,8 +4,10 @@ import { join } from 'path';
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png'];
 
-// Files are saved here (backend/uploads when the backend runs from backend/)
-export const UPLOADS_DIR = join(process.cwd(), 'uploads');
+// Files are saved here (backend/uploads by default). On a host with an
+// ephemeral filesystem, point UPLOADS_DIR at a mounted persistent disk.
+export const UPLOADS_DIR =
+  process.env.UPLOADS_DIR?.trim() || join(process.cwd(), 'uploads');
 
 // URL prefix the files are served under (no /api prefix)
 export const UPLOADS_URL_PREFIX = '/uploads';

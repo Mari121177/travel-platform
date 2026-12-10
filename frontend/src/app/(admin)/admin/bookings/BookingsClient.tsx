@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Alert } from "@/components/ui/Alert";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -50,6 +49,8 @@ interface FlightBooking extends BaseBooking {
   destination: string; // IATA
   departureTime: string; // UTC
   arrivalTime: string; // UTC
+  departureTimeZone?: string | null; // GEN-06
+  departureLocal?: string | null; // GEN-06, e.g. 2026-12-20T10:00
 }
 
 type AdminBooking = HotelBooking | FlightBooking;
@@ -88,17 +89,20 @@ const STATUSES: { value: BookingStatus; label: string; variant: BadgeVariant }[]
   { value: "Expired", label: "Expired", variant: "neutral" },
 ];
 
-// the backend only allows pages 1 to 10 for this list
-const MAX_PAGES = 10;
-
-// The admin endpoint returns UTC instants only (no airport time zone),
-// so flight times are labelled UTC instead of showing a browser-local time (GEN-06).
-function formatUtc(iso: string): string {
+// GEN-06: prefer the departure airport&apos;s local time from the backend. Fall
+// back to a clearly labelled UTC instant only if the airport is unknown.
+function formatDeparture(booking: FlightBooking): string {
+  if (booking.departureLocal) {
+    const local = `${booking.departureLocal.slice(0, 10)} ${booking.departureLocal.slice(11, 16)}`;
+    return booking.departureTimeZone
+      ? `${local} (${booking.departureTimeZone})`
+      : local;
+  }
   const formatted = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "UTC",
-  }).format(new Date(iso));
+  }).format(new Date(booking.departureTime));
   return `${formatted} UTC`;
 }
 
@@ -135,8 +139,9 @@ export function BookingsClient() {
         });
         if (active) {
           setData(result);
-          const pages = Math.min(result.totalPages, MAX_PAGES);
-          if (pages > 0 && page > pages) setPage(pages);
+          if (result.totalPages > 0 && page > result.totalPages) {
+            setPage(result.totalPages);
+          }
         }
       } catch (error) {
         if (!active || controller.signal.aborted) return;
@@ -181,7 +186,7 @@ export function BookingsClient() {
 
   const bookings = data?.data ?? [];
   const hasFilters = JSON.stringify(applied) !== JSON.stringify(EMPTY_FILTERS);
-  const pages = data ? Math.min(data.totalPages, MAX_PAGES) : 0;
+  const pages = data?.totalPages ?? 0;
 
   return (
     <div className="space-y-6">
@@ -237,14 +242,14 @@ export function BookingsClient() {
         <div className="hidden lg:block" />
         <Input
           label="Travel from"
-          hint="Flights: UTC departure date"
+          hint="Flights: departure date (UTC)"
           type="date"
           value={draft.travelFrom}
           onChange={(event) => setField("travelFrom", event.target.value)}
         />
         <Input
           label="Travel to"
-          hint="Flights: UTC departure date"
+          hint="Flights: departure date (UTC)"
           type="date"
           value={draft.travelTo}
           onChange={(event) => setField("travelTo", event.target.value)}
@@ -267,7 +272,7 @@ export function BookingsClient() {
           <div>
             <h2 className="text-base font-semibold text-ink">All bookings</h2>
             <p className="text-sm text-slate-500">
-              Newest first, 10 per page. Flight departure times are in UTC.
+              Newest first, 10 per page. Flight departure times are shown in the departure airport&apos;s local time.
             </p>
           </div>
           {loading && data && (
@@ -339,7 +344,7 @@ export function BookingsClient() {
                             {booking.origin} → {booking.destination}
                           </p>
                           <p className="text-xs text-slate-500">
-                            Departs {formatUtc(booking.departureTime)}
+                            Departs {formatDeparture(booking)}
                           </p>
                         </>
                       ) : (
@@ -373,15 +378,6 @@ export function BookingsClient() {
               })}
             </TBody>
           </Table>
-        )}
-
-        {data && data.totalPages > MAX_PAGES && (
-          <div className="border-t border-line px-5 py-4">
-            <Alert variant="info">
-              Only the first {MAX_PAGES * 10} bookings can be paged through. Use the
-              filters to narrow the list and see the rest.
-            </Alert>
-          </div>
         )}
 
         {data && pages > 1 && (

@@ -13,7 +13,7 @@ import {
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { getErrorMessages } from "@/lib/api/errors";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { getFlightSummary, holdFlightSeats } from "../_lib/api";
 import type {
   FlightBookingSummary,
@@ -27,6 +27,12 @@ interface PassengerForm {
   passportNumber: string;
   type: PassengerType;
   bags: string[]; // weight in kg for each extra bag
+}
+
+// GEN-06: local times arrive as "YYYY-MM-DDTHH:mm"; slice instead of new Date()
+// so the browser's own time zone cannot shift them.
+function localDateTime(iso: string): string {
+  return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
 }
 
 const MAX_PASSENGERS = 9;
@@ -260,12 +266,20 @@ export function NewBookingClient({
               {summary.origin} → {summary.destination} · {summary.airlineName}{" "}
               {summary.flightNumber}
             </p>
+            {/* GEN-06: show each airport's local time, not the browser time. */}
             <p>
-              Departs {formatDateTime(summary.departureTime)} · Arrives{" "}
-              {formatDateTime(summary.arrivalTime)}
+              Departs {localDateTime(summary.departureLocal ?? summary.departureTime)} · Arrives{" "}
+              {localDateTime(summary.arrivalLocal ?? summary.arrivalTime)}
+              {summary.departureTimeZone ? ` (${summary.departureTimeZone})` : ""}
             </p>
             {summary.roundTrip && (
-              <p>Return flight: {summary.returnFlightNumber}</p>
+              <p>
+                Return flight: {summary.returnFlightNumber} · Departs{" "}
+                {localDateTime(
+                  summary.returnDepartureLocal ?? summary.departureTime,
+                )} · Arrives{" "}
+                {localDateTime(summary.returnArrivalLocal ?? summary.arrivalTime)}
+              </p>
             )}
             <p>
               Cabin: {summary.cabinClass} · {summary.passengers.length}{" "}
