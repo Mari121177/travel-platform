@@ -34,7 +34,7 @@ export function Logo({
       {!compact && (
         <span
           className={cn(
-            "text-lg font-bold tracking-tight",
+            "font-display text-xl font-bold tracking-normal",
             variant === "dark" ? "text-ink" : "text-white",
           )}
         >
