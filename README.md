@@ -4,6 +4,17 @@ Software Project I, Winter 2026 (German International University)
 
 Stack: NestJS (backend), Next.js (frontend), MongoDB Atlas (database).
 
+## Live deployment (Milestone 2)
+
+| Part | URL |
+|---|---|
+| Frontend (Vercel) | https://tripelle.vercel.app |
+| Backend API (Render) | https://travel-platform-api-3kpq.onrender.com/api |
+
+- Deployed from the `release/m2-final` branch.
+- The backend runs on Render's free plan, so the first request after a period of inactivity can take up to a minute while it wakes up.
+- Payments use Stripe **test mode** only. Use card `4242 4242 4242 4242`, any future date and any CVC.
+
 ## Repository structure
 
 ```
