@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { CountryLandmark } from "./CountryLandmark";
 import { ArrowRight, Globe } from "@/components/ui/icons";
 import { api } from "@/lib/api/client";
 import { getErrorMessages } from "@/lib/api/errors";
@@ -112,10 +113,15 @@ export function DestinationShowcase() {
               return (
                 <Link
                   key={country.code}
-                  href={`/hotels?country=${encodeURIComponent(country.code)}`}
-                  className="group card-surface flex flex-col p-5 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-pop"
+                  href={`/hotels?countryCode=${encodeURIComponent(country.code)}`}
+                  className="group card-surface relative flex flex-col overflow-hidden p-5 transition duration-300 hover:scale-[1.02] hover:border-brand-200 hover:shadow-pop"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  {/* faint landmark in the corner; grows with the card on hover */}
+                  <CountryLandmark
+                    code={country.code}
+                    className="pointer-events-none absolute bottom-0 right-4 origin-bottom-right fill-brand-200 transition duration-300 group-hover:scale-110 group-hover:fill-brand-300"
+                  />
+                  <div className="relative flex items-start justify-between gap-2">
                     <div>
                       <h3 className="text-base font-semibold text-ink">
                         {country.name}
@@ -126,12 +132,12 @@ export function DestinationShowcase() {
                     </div>
                     <Badge variant="brand">{country.currency}</Badge>
                   </div>
-                  <p className="mt-4 flex-1 text-sm text-slate-500">
+                  <p className="relative mt-4 flex-1 text-sm text-slate-500">
                     {cityNames.length > 0
                       ? cityNames.join(" · ")
                       : "Cities coming soon"}
                   </p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
+                  <span className="relative mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
                     Find hotels
                     <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
                   </span>

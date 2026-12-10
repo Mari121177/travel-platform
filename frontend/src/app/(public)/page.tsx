@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorldSkyline } from "@/components/layout/WorldSkyline";
 import { DestinationShowcase } from "@/components/public/DestinationShowcase";
 import {
   ArrowRight,
@@ -9,7 +10,6 @@ import {
   Sparkles,
   Ticket,
 } from "@/components/ui/icons";
-import { buttonClasses } from "@/lib/ui";
 
 const features = [
   {
@@ -46,9 +46,10 @@ export default function LandingPage() {
   return (
     <div>
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent-400/20 blur-3xl" />
-        <div className="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-brand-300/20 blur-3xl" />
-        <div className="container-page relative grid gap-10 py-16 sm:py-20 lg:grid-cols-2 lg:items-center lg:py-24">
+        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent-300/30 blur-3xl" />
+        <div className="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-brand-300/30 blur-3xl" />
+        <WorldSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-auto w-full" />
+        <div className="container-page relative grid gap-10 pb-[max(6rem,17vw)] pt-16 sm:pt-20 lg:grid-cols-2 lg:items-center lg:pt-24">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-50 ring-1 ring-white/20">
               <Sparkles className="h-3.5 w-3.5" />
@@ -62,13 +63,19 @@ export default function LandingPage() {
               with a live budget, and share the journey with other travellers.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/flights" className={buttonClasses("primary", "lg")}>
+              <Link
+                href="/flights"
+                className="group inline-flex items-center justify-center gap-2.5 rounded-xl bg-brand-500 px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-brand-600 active:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-900"
+              >
                 Search flights
-                <ArrowRight className="h-4 w-4" />
+                <Plane
+                  strokeWidth={1.4}
+                  className="rotate-45 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-1"
+                />
               </Link>
               <Link
                 href="/hotels"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-base font-semibold text-white transition hover:bg-white/20"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-accent-200 bg-accent-200/15 px-5 py-3 text-base font-semibold text-white transition hover:bg-accent-200/25"
               >
                 Find hotels
               </Link>
@@ -214,17 +221,52 @@ export default function LandingPage() {
       </section>
 
       <section className="container-page py-14 sm:py-16">
-        <div className="card-surface flex flex-col items-start justify-between gap-6 overflow-hidden border-0 bg-gradient-to-r from-brand-700 to-brand-900 p-8 text-white sm:flex-row sm:items-center sm:p-10">
-          <div>
-            <h2 className="text-2xl font-bold text-white">
+        {/* "Boarding pass" call to action: ticket body on the left, tear-off stub with the buttons on the right */}
+        <div className="relative grid overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 text-white shadow-card sm:grid-cols-[minmax(0,1fr)_15rem]">
+          <div className="p-8 sm:p-10">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent-300">
+              Boarding pass · Tripelle
+            </p>
+            <h2 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
               Ready to plan your next trip?
             </h2>
             <p className="mt-2 text-sm text-brand-50/90">
               Create a free account and keep every booking and itinerary
               together.
             </p>
+            <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-accent-300">From</p>
+                <p className="text-sm font-black uppercase tracking-wide">Anywhere</p>
+              </div>
+              <svg width="70" height="16" viewBox="0 0 70 16" aria-hidden="true" className="mb-1 fill-brand-300">
+                <path d="M2 8 H54" className="stroke-brand-300" strokeWidth="1.5" strokeDasharray="3 4" />
+                <g transform="translate(62 8) scale(0.22)">
+                  <path d="M32 0 C32 -3 28 -4 24 -4 L-26 -3.5 C-31 -3 -34 -1.2 -35 0 C-34 1.2 -31 3 -26 3.5 L24 4 C28 4 32 3 32 0Z" />
+                  <polygon points="6,-3 -8,-30 -14,-30 -6,-3" />
+                  <polygon points="6,3 -8,30 -14,30 -6,3" />
+                  <polygon points="-22,-2 -29,-12 -33,-12 -29,-2" />
+                  <polygon points="-22,2 -29,12 -33,12 -29,2" />
+                </g>
+              </svg>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-accent-300">To</p>
+                <p className="text-sm font-black uppercase tracking-wide">Everywhere</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-accent-300">Seat</p>
+                <p className="text-sm font-black uppercase tracking-wide">Yours</p>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+
+          <div className="relative flex flex-col justify-center gap-3 border-t-2 border-dashed border-accent-300/50 bg-white/5 p-6 sm:border-l-2 sm:border-t-0 sm:p-8">
+            {/* the two round notches at the ends of the tear line */}
+            <span aria-hidden="true" className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-canvas" />
+            <span aria-hidden="true" className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-canvas sm:-bottom-3 sm:-left-3 sm:right-auto sm:top-auto" />
+            <p className="text-center text-[10px] font-bold uppercase tracking-[0.14em] text-accent-300">
+              Admit one traveller
+            </p>
             <Link
               href="/register"
               className="inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-base font-semibold text-brand-800 transition hover:bg-brand-50"
@@ -233,7 +275,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center justify-center rounded-xl border border-white/30 px-5 py-3 text-base font-semibold text-white transition hover:bg-white/10"
+              className="inline-flex items-center justify-center rounded-xl border border-accent-300 bg-accent-300/10 px-5 py-3 text-base font-semibold text-white transition hover:bg-accent-300/20"
             >
               Log in
             </Link>
