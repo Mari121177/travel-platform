@@ -26,8 +26,11 @@ export function BookingCard({ booking }: { booking: FlightBookingView }) {
             {booking.cabinClass}
           </p>
           <p className="text-sm text-slate-500">
-            Departs {formatDateTime(booking.departureTime)} ·{" "}
-            {booking.passengers.length} passenger
+            Departs{" "}
+            {booking.departureLocal
+              ? `${booking.departureLocal.slice(0, 10)} ${booking.departureLocal.slice(11, 16)}`
+              : formatDateTime(booking.departureTime)}{" "}
+            · {booking.passengers.length} passenger
             {booking.passengers.length === 1 ? "" : "s"}
           </p>
           <p className="text-xs text-slate-500">

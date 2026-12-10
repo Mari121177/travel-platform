@@ -469,8 +469,14 @@ export class HotelBookingsService implements OnModuleInit, OnModuleDestroy {
   // ---- HTL-22: moderator view (the own-hotel check is in the controller) ----
   async listForHotel(hotelId: string, query: ListReservationsQueryDto) {
     const page = query.page ?? 1;
+    const today = todayString();
     const filter: Record<string, unknown> = { hotelId: oid(hotelId) };
-    if (query.status) filter.status = query.status;
+    if (query.status === 'Completed') {
+      filter.status = BookingStatus.Confirmed;
+      filter.checkOut = { $lt: today };
+    } else if (query.status) {
+      filter.status = query.status;
+    }
 
     const [rows, total] = await Promise.all([
       this.bookingModel
@@ -493,7 +499,6 @@ export class HotelBookingsService implements OnModuleInit, OnModuleDestroy {
           .exec()
       : [];
     const guestById = new Map(users.map((u) => [String(u._id), u]));
-    const today = todayString();
 
     const data = rows.map((r) => {
       const g = guestById.get(String(r.userId));
@@ -646,9 +651,9 @@ export class HotelBookingsService implements OnModuleInit, OnModuleDestroy {
   /** ACC-17: all hotel reservations, newest first, filter by status and createdAt range, 10 per page. */
   async listAllForAdmin(filter: AdminHotelBookingFilter = {}): Promise<AdminHotelBookingPage> {
     const page = filter.page && filter.page >= 1 ? Math.floor(filter.page) : 1;
-    const limit = Math.min(
-      100,
-      Math.max(1, Math.floor(filter.limit ?? PAGE_SIZE)),
+    const limit = Math.max(
+      1,
+      Math.floor(filter.limit ?? PAGE_SIZE),
     );
     const today = todayString();
     const query: Record<string, unknown> = {};

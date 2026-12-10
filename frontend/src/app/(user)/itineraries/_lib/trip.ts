@@ -111,6 +111,8 @@ export interface FlightsResult {
   outbound: FlightLeg;
   returnLeg?: FlightLeg;
   message?: string;
+  destinationAirport?: string;
+  destinationAirports?: { iataCode: string; name?: string; timeZone?: string }[];
 }
 
 function airport(value: unknown) {
@@ -185,5 +187,11 @@ export function normalizeFlights(raw: unknown): FlightsResult {
     outbound: toLeg(hasLegs ? r.outbound : raw),
     returnLeg: hasLegs && r.return !== undefined ? toLeg(r.return) : undefined,
     message: str(r?.message),
+    destinationAirport: str(r?.destinationAirport),
+    destinationAirports: Array.isArray(r?.destinationAirports)
+      ? r.destinationAirports
+          .map(airport)
+          .filter((a) => a.iataCode)
+      : undefined,
   };
 }

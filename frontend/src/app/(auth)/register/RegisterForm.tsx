@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { api } from "@/lib/api/client";
-import { getErrorMessages } from "@/lib/api/errors";
+import { ApiError, getErrorMessages } from "@/lib/api/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import {
   PASSWORD_MESSAGE,
@@ -69,7 +69,15 @@ export function RegisterForm() {
         consent: true,
       });
     } catch (error) {
-      setFormErrors(getErrorMessages(error));
+      // ACC-01: an already-registered email is shown inline on the email field.
+      if (error instanceof ApiError && error.status === 409) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          email: "This email is already registered. Try logging in instead.",
+        }));
+      } else {
+        setFormErrors(getErrorMessages(error));
+      }
       setSubmitting(false);
       return;
     }

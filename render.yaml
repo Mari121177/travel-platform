@@ -1,0 +1,44 @@
+# Render blueprint for the NestJS backend.
+# The Next.js frontend is deployed separately on Vercel (see docs/deployment.md).
+#
+# 1. Push this repository to GitHub.
+# 2. In Render: New > Blueprint, choose this repository.
+# 3. Fill in the secrets marked `sync: false` in the Render dashboard.
+services:
+  - type: web
+    name: travel-platform-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: node dist/main
+    healthCheckPath: /api/airports
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: FXRATES_API_KEY
+        sync: false
+      - key: PLATFORM_CURRENCY
+        value: USD
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: FRONTEND_URL
+        sync: false
+      # Set this to a mounted persistent disk if you use one (paid plans),
+      # otherwise uploads live on the ephemeral filesystem and reset on deploy.
+      # - key: UPLOADS_DIR
+      #   value: /var/data/uploads

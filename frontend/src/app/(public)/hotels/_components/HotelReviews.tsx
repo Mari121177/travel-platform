@@ -2,16 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Pagination } from "@/components/ui/Pagination";
 import { CardSkeleton } from "@/components/ui/Skeleton";
+import { ReportDialog } from "@/components/blog/ReportDialog";
 import { getErrorMessages } from "@/lib/api/errors";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatDate } from "@/lib/utils";
 import { getHotelReviews, type HotelReviewsResponse } from "../_lib/api";
 
 // HTL-24: average rating, number of ratings, reviews newest first (paginated)
 export function HotelReviews({ hotelId }: { hotelId: string }) {
+  const { status } = useAuth();
+  const [reportId, setReportId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<HotelReviewsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,7 +69,18 @@ export function HotelReviews({ hotelId }: { hotelId: string }) {
                 <li key={r._id} className="border-b border-line pb-4 last:border-0 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold text-ink">{r.author?.name ?? "Guest"}</p>
-                    <p className="text-xs text-slate-500">{formatDate(r.createdAt)}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs text-slate-500">{formatDate(r.createdAt)}</p>
+                      {status === "authenticated" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setReportId(r._id)}
+                        >
+                          Report
+                        </Button>
+                      )}
+                    </div>
                   </div>
                   <p className="text-sm text-amber-500" aria-label={`${r.rating} out of 5`}>
                     {"★".repeat(r.rating)}
@@ -84,6 +100,14 @@ export function HotelReviews({ hotelId }: { hotelId: string }) {
           </>
         )}
       </CardContent>
+      {reportId && (
+        <ReportDialog
+          open
+          onClose={() => setReportId(null)}
+          target="review"
+          targetId={reportId}
+        />
+      )}
     </Card>
   );
 }

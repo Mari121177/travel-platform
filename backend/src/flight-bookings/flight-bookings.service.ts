@@ -16,7 +16,12 @@ import { daysUntil, refundPercentFor } from '../airlines/policy.util';
 import { Cabin, CabinDocument } from '../flights/cabin.schema';
 import { CabinClass, FlightStatus } from '../flights/enums/flight.enums';
 import { Flight, FlightDocument } from '../flights/flight.schema';
+import { utcToLocal } from '../flights/utils/time.util';
 import { NotificationType } from '../notifications/notification-type.enum';
+import {
+  Airport,
+  AirportDocument,
+} from '../reference-data/schemas/airport.schema';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateFlightBookingDto } from './dto/create-flight-booking.dto';
 import { BookingGroup } from './dto/list-flight-bookings.dto';
@@ -59,6 +64,8 @@ export class FlightBookingsService
     private readonly flightModel: Model<FlightDocument>,
     @InjectModel(Airline.name)
     private readonly airlineModel: Model<AirlineDocument>,
+    @InjectModel(Airport.name)
+    private readonly airportModel: Model<AirportDocument>,
     private readonly notifications: NotificationsService,
     @Optional()
     @Inject(PAYMENTS_PORT)
@@ -138,6 +145,25 @@ export class FlightBookingsService
 
   async summary(dto: CreateFlightBookingDto) {
     const p = await this.prepare(dto);
+    const codes = [
+      p.outbound.departureAirport,
+      p.outbound.arrivalAirport,
+      ...(p.inbound
+        ? [p.inbound.departureAirport, p.inbound.arrivalAirport]
+        : []),
+    ];
+    const airports = await this.airportModel
+      .find({ iataCode: { $in: [...new Set(codes)] } })
+      .select('iataCode timeZone')
+      .lean()
+      .exec();
+    const zones = new Map<string, string>(
+      airports.map((a) => [a.iataCode, a.timeZone] as [string, string]),
+    );
+    const local = (date: Date, code: string) => {
+      const zone = zones.get(code);
+      return zone ? utcToLocal(date, zone) : date.toISOString().slice(0, 16);
+    };
     return {
       flightNumber: p.outbound.flightNumber,
       airlineName: p.airline.name,
@@ -145,6 +171,24 @@ export class FlightBookingsService
       destination: p.outbound.arrivalAirport,
       departureTime: p.outbound.departureTime,
       arrivalTime: p.lastArrival,
+      departureLocal: local(
+        p.outbound.departureTime,
+        p.outbound.departureAirport,
+      ),
+      arrivalLocal: p.inbound
+        ? local(p.inbound.arrivalTime, p.inbound.arrivalAirport)
+        : local(p.outbound.arrivalTime, p.outbound.arrivalAirport),
+      returnDepartureLocal: p.inbound
+        ? local(p.inbound.departureTime, p.inbound.departureAirport)
+        : null,
+      returnArrivalLocal: p.inbound
+        ? local(p.inbound.arrivalTime, p.inbound.arrivalAirport)
+        : null,
+      departureTimeZone: zones.get(p.outbound.departureAirport) ?? null,
+      arrivalTimeZone:
+        zones.get(
+          p.inbound?.arrivalAirport ?? p.outbound.arrivalAirport,
+        ) ?? null,
       roundTrip: !!p.inbound,
       returnFlightNumber: p.inbound?.flightNumber ?? null,
       cabinClass: dto.cabinClass,
@@ -211,7 +255,7 @@ export class FlightBookingsService
         status: FlightBookingStatus.PendingPayment,
         holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
       });
-      return this.toUserView(booking, new Date());
+      return await this.toUserView(booking, new Date());
     } catch (e) {
       await this.safely(
         () => this.releaseHeld(reserved, dto.cabinClass, n),
@@ -273,7 +317,7 @@ export class FlightBookingsService
 
     doc.policiesAcceptedAt = new Date();
     await doc.save();
-    return this.toUserView(doc, new Date());
+    return await this.toUserView(doc, new Date());
   }
 
   /**
@@ -283,7 +327,7 @@ export class FlightBookingsService
   async confirmBooking(bookingId: string, paymentId?: string) {
     const existing = await this.findByIdOr404(bookingId);
     if (existing.status === FlightBookingStatus.Confirmed) {
-      return this.toUserView(existing, new Date()); // webhook retry: no error, no 2nd notification
+      return await this.toUserView(existing, new Date()); // webhook retry: no error, no 2nd notification
     }
     this.assertPayable(existing);
 
@@ -321,7 +365,7 @@ export class FlightBookingsService
       // Lost a race: someone else confirmed, expired or cancelled it meanwhile.
       const fresh = await this.findByIdOr404(bookingId);
       if (fresh.status === FlightBookingStatus.Confirmed) {
-        return this.toUserView(fresh, new Date());
+        return await this.toUserView(fresh, new Date());
       }
       throw new ConflictException(`Cannot confirm a ${fresh.status} booking`);
     }
@@ -332,7 +376,7 @@ export class FlightBookingsService
         this.convertHeldToBooked(
           this.legsOf(confirmed!),
           confirmed!.cabinClass,
-          confirmed!.passengers.length,
+          this.seatCount(confirmed!.passengers),
         ),
       `convert held seats of ${bookingId}`,
     );
@@ -345,7 +389,7 @@ export class FlightBookingsService
       { bookingType: 'flight', bookingId: String(confirmed._id) },
     );
 
-    return this.toUserView(confirmed, new Date());
+    return await this.toUserView(confirmed, new Date());
   }
 
   // ---------- Hooks for Member 2 (FLT-06 flight cancelled, FLT-05 time change) ----------
@@ -359,6 +403,55 @@ export class FlightBookingsService
       $or: [{ flightId: id }, { returnFlightId: id }],
     });
     return ids.map((u) => String(u));
+  }
+
+  /** FLT-05: true when any booking (any status) references this flight. */
+  async hasBookingsForFlight(flightId: string): Promise<boolean> {
+    if (!Types.ObjectId.isValid(flightId)) return false;
+    const id = new Types.ObjectId(flightId);
+    const exists = await this.bookingModel
+      .exists({ $or: [{ flightId: id }, { returnFlightId: id }] })
+      .exec();
+    return !!exists;
+  }
+
+  /**
+   * FLT-05: keep the times copied onto bookings in step with a schedule change,
+   * so cancellation cut-offs and lists do not use a stale departure time.
+   */
+  async resyncFlightTimes(flight: {
+    _id: Types.ObjectId;
+    departureTime: Date;
+    arrivalTime: Date;
+    departureAirport: string;
+    arrivalAirport: string;
+  }): Promise<void> {
+    await this.bookingModel
+      .updateMany(
+        { flightId: flight._id },
+        {
+          $set: {
+            departureTime: flight.departureTime,
+            origin: flight.departureAirport,
+            destination: flight.arrivalAirport,
+          },
+        },
+      )
+      .exec();
+    // A one-way booking stores the outbound arrival as its last arrival.
+    await this.bookingModel
+      .updateMany(
+        { flightId: flight._id, returnFlightId: null },
+        { $set: { arrivalTime: flight.arrivalTime } },
+      )
+      .exec();
+    // A round trip stores the return-leg arrival as its last arrival.
+    await this.bookingModel
+      .updateMany(
+        { returnFlightId: flight._id },
+        { $set: { arrivalTime: flight.arrivalTime } },
+      )
+      .exec();
   }
 
   /**
@@ -537,7 +630,7 @@ export class FlightBookingsService
       { bookingType: 'flight', bookingId: String(doc._id) },
     );
 
-    return this.toUserView(doc, new Date());
+    return await this.toUserView(doc, new Date());
   }
 
   private async findOwned(
@@ -583,7 +676,7 @@ export class FlightBookingsService
     ]);
 
     return {
-      data: docs.map((d) => this.toUserView(d, now)),
+      data: await Promise.all(docs.map((d) => this.toUserView(d, now))),
       total,
       page,
       limit: PAGE_SIZE,
@@ -593,7 +686,7 @@ export class FlightBookingsService
   /** Owner only. 404 (not 403) for other users' bookings, so they are not revealed. */
   async getMine(userId: string, bookingId: string) {
     const doc = await this.findOwned(userId, bookingId);
-    return this.toUserView(doc, new Date());
+    return await this.toUserView(doc, new Date());
   }
 
   // ---------- ACC-12: used by DELETE /api/users/me ----------
@@ -650,9 +743,9 @@ export class FlightBookingsService
     filter: AdminFlightBookingFilter = {},
   ): Promise<AdminFlightBookingPage> {
     const page = Math.max(1, Math.floor(filter.page ?? 1));
-    const limit = Math.min(
-      100,
-      Math.max(1, Math.floor(filter.limit ?? PAGE_SIZE)),
+    const limit = Math.max(
+      1,
+      Math.floor(filter.limit ?? PAGE_SIZE),
     );
     const now = new Date();
     const query: Record<string, unknown> = {};
@@ -688,8 +781,24 @@ export class FlightBookingsService
       this.bookingModel.countDocuments(query),
     ]);
 
+    const codes = [
+      ...new Set(
+        docs.flatMap((d) => [d.origin, d.destination]).filter(Boolean) as string[],
+      ),
+    ];
+    const airports = codes.length
+      ? await this.airportModel
+          .find({ iataCode: { $in: codes } })
+          .select('iataCode timeZone')
+          .lean()
+          .exec()
+      : [];
+    const zones = new Map<string, string>(
+      airports.map((a) => [a.iataCode, a.timeZone] as [string, string]),
+    );
+
     return {
-      data: docs.map((d) => this.toAdminItem(d, now)),
+      data: docs.map((d) => this.toAdminItem(d, now, zones)),
       total,
       page,
       limit,
@@ -841,6 +950,15 @@ export class FlightBookingsService
       if (ret.flight.departureTime <= out.flight.arrivalTime) {
         throw new BadRequestException(
           'The return flight must depart after the outbound flight arrives',
+        );
+      }
+      // FLT-12: the return leg must fly the reverse route of the outbound leg.
+      if (
+        ret.flight.departureAirport !== out.flight.arrivalAirport ||
+        ret.flight.arrivalAirport !== out.flight.departureAirport
+      ) {
+        throw new BadRequestException(
+          'The return flight must fly the reverse route of the outbound flight',
         );
       }
     }
@@ -1002,19 +1120,78 @@ export class FlightBookingsService
   }
 
   /** What the owner sees (FLT-25): reference, flight, date, passengers, cabin, status. */
-  private toUserView(doc: FlightBookingDocument, now: Date) {
+  private async toUserView(doc: FlightBookingDocument, now: Date) {
+    const [outbound, inbound] = await Promise.all([
+      this.flightModel.findById(doc.flightId).lean().exec(),
+      doc.returnFlightId
+        ? this.flightModel.findById(doc.returnFlightId).lean().exec()
+        : Promise.resolve(null),
+    ]);
+
+    const codes = new Set<string>();
+    for (const f of [outbound, inbound]) {
+      if (f) {
+        codes.add(f.departureAirport);
+        codes.add(f.arrivalAirport);
+      }
+    }
+    if (doc.origin) codes.add(doc.origin);
+    if (doc.destination) codes.add(doc.destination);
+    const airports = codes.size
+      ? await this.airportModel
+          .find({ iataCode: { $in: [...codes] } })
+          .select('iataCode timeZone')
+          .lean()
+          .exec()
+      : [];
+    const zones = new Map<string, string>(
+      airports.map((a) => [a.iataCode, a.timeZone] as [string, string]),
+    );
+    const local = (date: Date | null | undefined, code?: string | null) => {
+      const zone = code ? zones.get(code) : undefined;
+      return date && zone ? utcToLocal(date, zone) : null;
+    };
+
+    const isRound = !!doc.returnFlightId;
+    const outDep = outbound?.departureTime ?? doc.departureTime;
+    const outArr = outbound?.arrivalTime ?? null;
+    const retDep = inbound?.departureTime ?? null;
+    const retArr = inbound?.arrivalTime ?? doc.arrivalTime;
+
     return {
       bookingId: String(doc._id),
       reference: doc.reference ?? null,
       status: this.derivedStatus(doc, now),
       flightId: String(doc.flightId),
       returnFlightId: doc.returnFlightId ? String(doc.returnFlightId) : null,
+      returnFlightNumber: inbound?.flightNumber ?? null,
       flightNumber: doc.flightNumber,
       airlineName: doc.airlineName,
       origin: doc.origin,
       destination: doc.destination,
       departureTime: doc.departureTime,
       arrivalTime: doc.arrivalTime,
+      // GEN-06: airport-local times (ISO local date-time, no browser conversion).
+      departureLocal: local(outDep, outbound?.departureAirport ?? doc.origin),
+      arrivalLocal: isRound
+        ? local(retArr, inbound?.arrivalAirport ?? doc.origin)
+        : local(outArr, outbound?.arrivalAirport ?? doc.destination),
+      returnDepartureLocal: local(
+        retDep,
+        inbound?.departureAirport ?? doc.destination,
+      ),
+      returnArrivalLocal: local(
+        retArr,
+        inbound?.arrivalAirport ?? doc.origin,
+      ),
+      departureTimeZone: zones.get(
+        outbound?.departureAirport ?? doc.origin ?? '',
+      ) ?? null,
+      arrivalTimeZone: zones.get(
+        isRound
+          ? inbound?.arrivalAirport ?? doc.origin ?? ''
+          : outbound?.arrivalAirport ?? doc.destination ?? '',
+      ) ?? null,
       cabinClass: doc.cabinClass,
       passengers: doc.passengers.map((p) => ({
         fullName: p.fullName,
@@ -1035,8 +1212,11 @@ export class FlightBookingsService
   private toAdminItem(
     doc: FlightBookingDocument,
     now: Date,
+    zones: Map<string, string>,
   ): AdminFlightBookingItem {
     const createdAt = doc.createdAt ?? new Date(0);
+    const departureTime = doc.departureTime ?? createdAt;
+    const zone = doc.origin ? zones.get(doc.origin) : undefined;
 
     return {
       type: 'flight',
@@ -1049,8 +1229,10 @@ export class FlightBookingsService
       airlineName: doc.airlineName ?? '',
       origin: doc.origin ?? '',
       destination: doc.destination ?? '',
-      departureTime: doc.departureTime ?? createdAt,
+      departureTime,
       arrivalTime: doc.arrivalTime ?? createdAt,
+      departureTimeZone: zone ?? null,
+      departureLocal: zone ? utcToLocal(departureTime, zone) : null,
       totalPrice: doc.totalPrice,
       status: this.derivedStatus(doc, now),
       createdAt,

@@ -41,7 +41,7 @@ export class SearchHotelsDto {
   guests: number;
 
   @ApiPropertyOptional({
-    description: 'Number of rooms (not more than the guests)',
+    description: 'Number of rooms to book (default 1)',
     default: 1,
     minimum: 1,
     maximum: 10,

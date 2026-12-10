@@ -33,11 +33,6 @@ export class ItineraryHotelsService {
   ) {
     const guests = query.guests ?? 1;
     const rooms = query.rooms ?? 1;
-    if (rooms > guests) {
-      throw new BadRequestException(
-        'The number of rooms cannot be more than the number of guests.',
-      );
-    }
     if (
       query.minPrice !== undefined &&
       query.maxPrice !== undefined &&

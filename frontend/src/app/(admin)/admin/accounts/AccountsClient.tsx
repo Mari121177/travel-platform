@@ -55,6 +55,14 @@ interface PendingAction {
 
 type ModeratorType = "hotel" | "airline";
 
+interface ProviderOption {
+  id: string;
+  type: ModeratorType;
+  name: string;
+  code?: string;
+  isActive: boolean;
+}
+
 const ROLE_VARIANTS: Record<Role, BadgeVariant> = {
   user: "neutral",
   admin: "info",
@@ -100,6 +108,11 @@ export function AccountsClient() {
   const [moderatorEmail, setModeratorEmail] = useState("");
   const [moderatorType, setModeratorType] = useState<ModeratorType>("hotel");
   const [providerId, setProviderId] = useState("");
+  const [providers, setProviders] = useState<{
+    hotels: ProviderOption[];
+    airlines: ProviderOption[];
+  } | null>(null);
+  const [providersError, setProvidersError] = useState<string | null>(null);
   const [moderatorPassword, setModeratorPassword] = useState("");
   const [createFieldErrors, setCreateFieldErrors] = useState<{
     name?: string;
@@ -209,6 +222,23 @@ export function AccountsClient() {
     setTemporaryPassword(generateTemporaryPassword());
     setTemporaryPasswordError(undefined);
   };
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<{ hotels: ProviderOption[]; airlines: ProviderOption[] }>(
+        "/admin/providers",
+      )
+      .then((result) => {
+        if (active) setProviders(result);
+      })
+      .catch((error) => {
+        if (active) setProvidersError(getErrorMessages(error).join(" "));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const resetCreateForm = () => {
     setModeratorName("");
@@ -674,15 +704,16 @@ export function AccountsClient() {
             <Select
               label="Moderator type"
               value={moderatorType}
-              onChange={(event) =>
-                setModeratorType(event.target.value as ModeratorType)
-              }
+              onChange={(event) => {
+                setModeratorType(event.target.value as ModeratorType);
+                setProviderId("");
+              }}
             >
               <option value="hotel">Hotel moderator</option>
               <option value="airline">Airline moderator</option>
             </Select>
-            <Input
-              label="Provider id"
+            <Select
+              label={moderatorType === "hotel" ? "Hotel" : "Airline"}
               value={providerId}
               onChange={(event) => {
                 setProviderId(event.target.value);
@@ -692,10 +723,20 @@ export function AccountsClient() {
                 }));
               }}
               error={createFieldErrors.providerId}
-              hint="24-character hotel or airline id"
-              maxLength={24}
               required
-            />
+            >
+              <option value="">Select a provider…</option>
+              {(moderatorType === "hotel"
+                ? providers?.hotels
+                : providers?.airlines
+              )?.map((provider) => (
+                <option key={provider.id} value={provider.id}>
+                  {provider.name}
+                  {provider.code ? ` (${provider.code})` : ""}
+                  {provider.isActive ? "" : " — deactivated"}
+                </option>
+              ))}
+            </Select>
           </div>
           <div className="flex items-end gap-2">
             <Input
@@ -730,10 +771,14 @@ export function AccountsClient() {
               Generate
             </Button>
           </div>
+          {providersError && (
+            <p role="alert" className="text-xs text-red-600">
+              Could not load providers: {providersError}
+            </p>
+          )}
           <p className="text-xs text-slate-400">
             Copy the temporary password and share it privately with the
-            moderator. A provider list endpoint is still pending; paste the
-            provider id from the provider record for now.
+            moderator. The moderator can manage only the selected provider.
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button

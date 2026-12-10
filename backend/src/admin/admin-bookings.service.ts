@@ -29,7 +29,7 @@ export class AdminBookingsService {
       throw new BadRequestException('travelFrom must not be after travelTo');
     }
     const page = query.page ?? 1;
-    const fetchLimit = Math.min(100, page * PAGE_SIZE);
+    const fetchLimit = page * PAGE_SIZE;
 
     const hotelWanted =
       query.type === AdminBookingType.All || query.type === AdminBookingType.Hotel;

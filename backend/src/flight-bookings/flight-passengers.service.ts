@@ -74,7 +74,8 @@ export class FlightPassengersService {
         reference: b.reference ?? null,
         passengers: b.passengers.map((p) => p.fullName),
         cabinClass: b.cabinClass,
-        seats: b.passengers.length,
+        seats: b.passengers.filter((p) => (p.type ?? 'adult') !== 'infant')
+          .length,
         status: b.status,
       })),
       total,

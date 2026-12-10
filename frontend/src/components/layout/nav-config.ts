@@ -116,6 +116,11 @@ export function navSectionsForRole(role: Role): NavSection[] {
               href: "/moderator/hotel-reservations",
               icon: Ticket,
             },
+            {
+              label: "Guest reviews",
+              href: "/moderator/hotel-reviews",
+              icon: BookOpen,
+            },
           ],
         },
         accountSection,

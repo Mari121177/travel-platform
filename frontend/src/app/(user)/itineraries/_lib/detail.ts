@@ -8,7 +8,7 @@ export interface Activity {
   time?: string | null;
   cost?: number | null;
   currency?: string | null;
-  images?: unknown;
+  images?: string[];
 }
 
 export interface BudgetEntry {
@@ -39,6 +39,8 @@ export interface CityGroup {
   startDate?: string;
   endDate?: string;
   dayCount: number;
+  budgetSubtotals?: Record<string, number>;
+  convertedSubtotal?: number;
 }
 
 export interface DayDetail extends ItineraryDay {
@@ -51,7 +53,20 @@ export interface DayDetail extends ItineraryDay {
 export interface ItineraryDetail extends Itinerary {
   days?: DayDetail[];
   cityGroups?: CityGroup[];
-  clonedFrom?: string | null;
+  clonedFrom?: {
+    itineraryId?: string;
+    authorId?: string;
+    authorName?: string;
+  } | null;
+}
+
+export interface DayBudgetTotal {
+  dayId?: string;
+  dayNumber: number;
+  date?: string;
+  cityId?: string;
+  total?: number;
+  byCategory?: Record<string, number>;
 }
 
 export interface BudgetSummary {
@@ -59,7 +74,7 @@ export interface BudgetSummary {
   currency?: string;
   preferredCurrency?: string;
   byCategory?: unknown;
-  byDay?: unknown;
+  byDay?: DayBudgetTotal[];
   rateDate?: string;
   ratesStale?: boolean;
   [key: string]: unknown;

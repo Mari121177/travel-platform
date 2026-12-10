@@ -138,7 +138,6 @@ function validate(f: SearchForm): FieldErrors {
   const rooms = Number(f.rooms);
   if (!Number.isInteger(guests) || guests < 1) e.guests = "At least 1 guest.";
   if (!Number.isInteger(rooms) || rooms < 1 || rooms > 10) e.rooms = "Between 1 and 10 rooms.";
-  else if (!e.guests && rooms > guests) e.rooms = "Rooms can't be more than guests.";
 
   if (f.minPrice && Number(f.minPrice) < 0) e.minPrice = "Can't be negative.";
   if (f.maxPrice && Number(f.maxPrice) < 0) e.maxPrice = "Can't be negative.";
@@ -379,9 +378,11 @@ export function HotelSearchClient() {
             hint="Hotels without reviews are hidden when a rating is chosen."
           >
             <option value="">Any rating</option>
+            <option value="1">1+</option>
+            <option value="2">2+</option>
             <option value="3">3+</option>
             <option value="4">4+</option>
-            <option value="4.5">4.5+</option>
+            <option value="5">5</option>
           </Select>
         </fieldset>
 

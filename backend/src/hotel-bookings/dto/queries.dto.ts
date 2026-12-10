@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Min } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsOptional, Min } from 'class-validator';
 import { BookingStatus } from '../hotel-booking.constants';
 
 export class PageQueryDto {
@@ -26,8 +26,11 @@ export class ListBookingsQueryDto extends PageQueryDto {
 }
 
 export class ListReservationsQueryDto extends PageQueryDto {
-  @ApiPropertyOptional({ enum: BookingStatus })
+  @ApiPropertyOptional({
+    enum: [...Object.values(BookingStatus), 'Completed'],
+    description: 'Completed is derived from a Confirmed stay whose check-out has passed',
+  })
   @IsOptional()
-  @IsEnum(BookingStatus)
-  status?: BookingStatus;
+  @IsIn([...Object.values(BookingStatus), 'Completed'])
+  status?: BookingStatus | 'Completed';
 }

@@ -85,10 +85,6 @@ export function HotelsSection({ itineraryId }: { itineraryId: string }) {
       setFormError("Rooms must be a whole number from 1 to 10.");
       return;
     }
-    if (rooms > guests) {
-      setFormError("You cannot have more rooms than guests.");
-      return;
-    }
     setFormError(null);
     setApplied(form);
   }

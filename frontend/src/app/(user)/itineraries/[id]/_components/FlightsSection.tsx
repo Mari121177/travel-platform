@@ -21,6 +21,7 @@ const CABINS: CabinClass[] = ["Economy", "Premium Economy", "Business", "First"]
 
 interface Values {
   origin: string;
+  destinationAirport: string;
   roundTrip: boolean;
   adults: string;
   children: string;
@@ -31,6 +32,7 @@ interface Values {
 
 const DEFAULTS: Values = {
   origin: "",
+  destinationAirport: "",
   roundTrip: false,
   adults: "1",
   children: "0",
@@ -57,6 +59,7 @@ export function FlightsSection({ itineraryId }: { itineraryId: string }) {
       const raw = await api.get<unknown>(`/itineraries/${itineraryId}/flights`, {
         query: {
           origin: values.origin,
+          destinationAirport: values.destinationAirport || undefined,
           roundTrip: values.roundTrip ? true : undefined,
           adults: Number(values.adults),
           children: Number(values.children),
@@ -108,6 +111,15 @@ export function FlightsSection({ itineraryId }: { itineraryId: string }) {
     if (!applied) return;
     setPage(next);
     void search(applied, next);
+  }
+
+  // ITN-26: some cities have more than one airport; let the traveller choose.
+  function changeDestination(code: string) {
+    if (!applied) return;
+    const next = { ...applied, destinationAirport: code };
+    setApplied(next);
+    setPage(1);
+    void search(next, 1);
   }
 
   const totalPages = result
@@ -190,6 +202,26 @@ export function FlightsSection({ itineraryId }: { itineraryId: string }) {
                 <option value="departureTime">Earliest</option>
               </Select>
             </div>
+
+            {(result?.destinationAirports?.length ?? 0) > 1 && (
+              <Select
+                label="Arrive at"
+                value={
+                  applied?.destinationAirport ||
+                  result?.destinationAirport ||
+                  ""
+                }
+                onChange={(e) => changeDestination(e.target.value)}
+                hint="This city has more than one airport."
+              >
+                {result?.destinationAirports?.map((airport) => (
+                  <option key={airport.iataCode} value={airport.iataCode}>
+                    {airport.iataCode}
+                    {airport.name ? ` · ${airport.name}` : ""}
+                  </option>
+                ))}
+              </Select>
+            )}
 
             <Checkbox
               label="Round trip (return on the last day)"

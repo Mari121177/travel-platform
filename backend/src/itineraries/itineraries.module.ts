@@ -12,6 +12,7 @@ import { ActivityImagesService } from './activity-images.service';
 import { BudgetsController } from './budgets.controller';
 import { BudgetsService } from './budgets.service';
 import { ExchangeRatesService } from './exchange-rates.service';
+import { ImageCleanupService } from './image-cleanup.service';
 import { ItinerariesController } from './itineraries.controller';
 import { ItinerariesService } from './itineraries.service';
 import { ItineraryDaysController } from './itinerary-days.controller';
@@ -73,6 +74,7 @@ import { TransportCostsService } from './transport-costs.service';
     ItineraryDaysService,
     ActivitiesService,
     ActivityImagesService,
+    ImageCleanupService,
     BudgetsService,
     TransportCostsService,
     ExchangeRatesService,
@@ -86,6 +88,7 @@ import { TransportCostsService } from './transport-costs.service';
     ItineraryDaysService,
     ActivitiesService,
     ActivityImagesService,
+    ImageCleanupService,
     BudgetsService,
     TransportCostsService,
     ExchangeRatesService,

@@ -13,6 +13,7 @@ import {
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Spinner } from "@/components/ui/Spinner";
+import { RefundStatus } from "@/components/hotel-bookings/RefundStatus";
 import { ApiError, getErrorMessages } from "@/lib/api/errors";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import {
@@ -261,6 +262,13 @@ export function BookingDetailsClient({ id }: { id: string }) {
           {booking.status === "Cancelled" && booking.refundAmount !== null && (
             <p>Refund: {formatCurrency(booking.refundAmount)}</p>
           )}
+          {booking.status === "Cancelled" &&
+            booking.refundAmount !== null &&
+            booking.refundAmount > 0 && (
+              <div className="border-t border-line pt-3">
+                <RefundStatus bookingId={booking.bookingId} type="flight" />
+              </div>
+            )}
           {booking.status === "PendingPayment" &&
             booking.holdExpiresAt &&
             holdActive && (

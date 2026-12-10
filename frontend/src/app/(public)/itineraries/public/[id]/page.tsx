@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api/client";
+import { api, assetUrl } from "@/lib/api/client";
 import { ApiError, getErrorMessage, getErrorMessages } from "@/lib/api/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { buttonClasses } from "@/lib/ui";
@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Modal } from "@/components/ui/Modal";
 import { Spinner } from "@/components/ui/Spinner";
 import { FavouriteButton } from "@/components/favourites/FavouriteButton";
+import { ReportDialog } from "@/components/blog/ReportDialog";
 import {
   formatDate,
   formatMoney,
@@ -55,6 +56,7 @@ export default function PublicItineraryDetailPage() {
   const [confirmClone, setConfirmClone] = useState(false);
   const [cloning, setCloning] = useState(false);
   const [cloneError, setCloneError] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const { countries } = useCountries();
   const countryNames = useMemo(
@@ -146,6 +148,11 @@ export default function PublicItineraryDetailPage() {
 
         <div className="flex flex-wrap items-start gap-2">
           <FavouriteButton type="itinerary" targetId={id} />
+          {status === "authenticated" && (
+            <Button variant="ghost" onClick={() => setReportOpen(true)}>
+              Report
+            </Button>
+          )}
           {status === "authenticated" ? (
             <Button onClick={() => setConfirmClone(true)}>
               Clone to my itineraries
@@ -171,6 +178,34 @@ export default function PublicItineraryDetailPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {Object.keys(it.budgetTotals ?? {}).length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold text-ink">Budget</h2>
+          <ul className="space-y-2">
+            {Object.entries(it.budgetTotals ?? {}).map(([code, totals]) => (
+              <li
+                key={code}
+                className="rounded-xl bg-slate-50 px-3 py-2 text-sm"
+              >
+                <div className="flex justify-between font-medium text-ink">
+                  <span>Total ({code})</span>
+                  <span>{formatMoney(totals.total, code)}</span>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-slate-600">
+                  {Object.entries(totals.byCategory ?? {})
+                    .filter(([, amount]) => amount > 0)
+                    .map(([category, amount]) => (
+                      <span key={category}>
+                        {humanize(category)}: {formatMoney(amount, code)}
+                      </span>
+                    ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <section className="space-y-4">
@@ -205,12 +240,31 @@ export default function PublicItineraryDetailPage() {
                             key={a._id ?? a.id ?? j}
                             className="rounded-xl bg-slate-50 px-3 py-2 text-sm"
                           >
-                            <span className="font-medium text-ink">
-                              {a.time ? `${a.time} · ` : ""}
-                              {a.name}
-                            </span>
+                            <div className="flex items-start justify-between gap-3">
+                              <span className="font-medium text-ink">
+                                {a.time ? `${a.time} · ` : ""}
+                                {a.name}
+                              </span>
+                              {typeof a.cost === "number" && (
+                                <span className="shrink-0 text-slate-600">
+                                  {formatMoney(a.cost, a.currency)}
+                                </span>
+                              )}
+                            </div>
                             {a.description && (
                               <p className="mt-1 text-slate-600">{a.description}</p>
+                            )}
+                            {(a.images?.length ?? 0) > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {a.images?.map((url) => (
+                                  <img
+                                    key={url}
+                                    src={assetUrl(url)}
+                                    alt={a.name}
+                                    className="h-20 w-28 rounded-lg object-cover"
+                                  />
+                                ))}
+                              </div>
                             )}
                           </li>
                         ))}
@@ -226,6 +280,26 @@ export default function PublicItineraryDetailPage() {
                             </span>
                             <span className="font-medium text-ink">
                               {formatMoney(b.amount, b.currency)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {(day.transportCosts?.length ?? 0) > 0 && (
+                      <ul className="space-y-1 text-sm">
+                        {day.transportCosts?.map((cost, j) => (
+                          <li
+                            key={cost._id ?? cost.id ?? j}
+                            className="flex justify-between"
+                          >
+                            <span className="text-slate-600">
+                              {humanize(cost.mode)}:{" "}
+                              {cost.fromCityName ?? cost.fromCityId} →{" "}
+                              {cost.toCityName ?? cost.toCityId}
+                            </span>
+                            <span className="font-medium text-ink">
+                              {formatMoney(cost.amount, cost.currency)}
                             </span>
                           </li>
                         ))}
@@ -266,6 +340,15 @@ export default function PublicItineraryDetailPage() {
           </p>
         )}
       </Modal>
+
+      {reportOpen && (
+        <ReportDialog
+          open
+          onClose={() => setReportOpen(false)}
+          target="itinerary"
+          targetId={id}
+        />
+      )}
     </div>
   );
 }

@@ -132,7 +132,12 @@ export interface ReviewsPage {
 }
 
 // ---------- moderator reservations (HTL-22) ----------
-export type ReservationStatus = "PendingPayment" | "Confirmed" | "Cancelled" | "Expired";
+export type ReservationStatus =
+  | "PendingPayment"
+  | "Confirmed"
+  | "Completed"
+  | "Cancelled"
+  | "Expired";
 
 export interface ModeratorReservation {
   _id: string;

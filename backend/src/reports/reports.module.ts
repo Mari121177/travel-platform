@@ -16,6 +16,7 @@ import {
   TransportCost,
   TransportCostSchema,
 } from '../itineraries/schemas/transport-cost.schema';
+import { User, UserSchema } from '../users/schemas/user.schema';
 import { AdminReportsController } from './admin-reports.controller';
 import { ReportsController } from './reports.controller';
 import { ReportsService } from './reports.service';
@@ -28,6 +29,7 @@ import { Report, ReportSchema } from './schemas/report.schema';
     BlogModule,
     MongooseModule.forFeature([
       { name: Report.name, schema: ReportSchema },
+      { name: User.name, schema: UserSchema },
       { name: Post.name, schema: PostSchema },
       { name: Comment.name, schema: CommentSchema },
       { name: Like.name, schema: LikeSchema },

@@ -28,6 +28,8 @@ type ResolveAction = "dismiss" | "hide" | "delete";
 interface Report {
   _id: string;
   reporterId: string;
+  reporterName?: string | null;
+  targetLabel?: string | null;
   targetType: ReportTargetType;
   targetId: string;
   reason: string;
@@ -353,10 +355,12 @@ export function ReportsClient() {
                         {TARGET_LABELS[report.targetType]}
                       </Badge>
                       <span
-                        className="font-mono text-xs text-slate-500"
+                        className="text-xs text-slate-500"
                         title={report.targetId}
                       >
-                        {shortId(report.targetId)}
+                        {report.targetLabel
+                          ? truncate(report.targetLabel, 60)
+                          : shortId(report.targetId)}
                       </span>
                     </div>
                   </Td>
@@ -366,11 +370,8 @@ export function ReportsClient() {
                   >
                     {truncate(report.reason, 90)}
                   </Td>
-                  <Td
-                    className="font-mono text-xs text-slate-500"
-                    title={report.reporterId}
-                  >
-                    {shortId(report.reporterId)}
+                  <Td className="text-xs text-slate-500" title={report.reporterId}>
+                    {report.reporterName ?? shortId(report.reporterId)}
                   </Td>
                   <Td className="whitespace-nowrap text-slate-500">
                     {formatDateTime(report.createdAt)}
@@ -527,16 +528,17 @@ export function ReportsClient() {
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                   Target
                 </dt>
-                <dd className="mt-1 break-all font-mono text-xs text-slate-600">
-                  {detail.targetType} · {detail.targetId}
+                <dd className="mt-1 break-words text-xs text-slate-600">
+                  {detail.targetType} ·{" "}
+                  {detail.targetLabel ?? detail.targetId}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                   Reporter
                 </dt>
-                <dd className="mt-1 break-all font-mono text-xs text-slate-600">
-                  {detail.reporterId}
+                <dd className="mt-1 break-words text-xs text-slate-600">
+                  {detail.reporterName ?? detail.reporterId}
                 </dd>
               </div>
               <div>

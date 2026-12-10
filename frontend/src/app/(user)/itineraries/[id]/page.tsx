@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api/client";
+import { api, assetUrl } from "@/lib/api/client";
 import { ApiError, getErrorMessage, getErrorMessages } from "@/lib/api/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { buttonClasses } from "@/lib/ui";
@@ -156,6 +156,22 @@ export default function ItineraryDetailPage() {
             {" · "}
             {days.length} {days.length === 1 ? "day" : "days"}
           </p>
+          {itinerary.clonedFrom?.authorName && (
+            <p className="text-sm text-slate-500">
+              Cloned from {itinerary.clonedFrom.authorName}
+              {itinerary.clonedFrom.itineraryId && (
+                <>
+                  {" · "}
+                  <Link
+                    href={`/itineraries/public/${itinerary.clonedFrom.itineraryId}`}
+                    className="font-medium text-brand-700 hover:underline"
+                  >
+                    view the original
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
         </div>
         {isOwner && (
           <div className="flex flex-wrap gap-2">
@@ -258,15 +274,39 @@ export default function ItineraryDetailPage() {
           <h2 id="cities-heading" className="text-lg font-semibold text-ink">
             Cities
           </h2>
-          <ul className="flex flex-wrap gap-2">
-            {itinerary.cityGroups?.map((group) => (
-              <li key={`${group.cityId}-${group.startDay}`}>
-                <Badge variant="brand">
-                  {group.cityName ?? group.cityId} · day {group.startDay}
-                  {group.endDay !== group.startDay ? `–${group.endDay}` : ""}
-                </Badge>
-              </li>
-            ))}
+          <ul className="space-y-2">
+            {itinerary.cityGroups?.map((group) => {
+              const subtotals = Object.entries(group.budgetSubtotals ?? {});
+              return (
+                <li
+                  key={`${group.cityId}-${group.startDay}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm"
+                >
+                  <span>
+                    <span className="font-medium text-ink">
+                      {group.cityName ?? group.cityId}
+                    </span>{" "}
+                    · day {group.startDay}
+                    {group.endDay !== group.startDay ? `–${group.endDay}` : ""} ·{" "}
+                    {group.dayCount} {group.dayCount === 1 ? "day" : "days"}
+                  </span>
+                  <span className="text-slate-600">
+                    {subtotals.length > 0
+                      ? subtotals
+                          .map(([code, amount]) =>
+                            formatMoney(amount, code),
+                          )
+                          .join(" + ")
+                      : "No budget"}
+                    {typeof group.convertedSubtotal === "number" && (
+                      <span className="ml-2 font-medium text-ink">
+                        ≈ {formatMoney(group.convertedSubtotal, currency)}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -304,21 +344,32 @@ export default function ItineraryDetailPage() {
           />
         ) : (
           <ol className="space-y-4">
-            {days.map((day) => (
+            {days.map((day) => {
+              const dayTotal = summary?.byDay?.find(
+                (entry) => entry.dayNumber === day.dayNumber,
+              )?.total;
+              return (
               <li key={day._id ?? day.dayNumber}>
                 <Card>
                   <CardContent className="space-y-4">
-                    <div>
-                      <h3 className="text-base font-semibold text-ink">
-                        Day {day.dayNumber} · {day.cityName ?? day.cityId}
-                      </h3>
-                      <p className="text-sm text-slate-500">
-                        {formatDate(day.date)}
-                      </p>
-                      {day.notes && (
-                        <p className="mt-2 text-sm text-slate-600">
-                          {day.notes}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-semibold text-ink">
+                          Day {day.dayNumber} · {day.cityName ?? day.cityId}
+                        </h3>
+                        <p className="text-sm text-slate-500">
+                          {formatDate(day.date)}
                         </p>
+                        {day.notes && (
+                          <p className="mt-2 text-sm text-slate-600">
+                            {day.notes}
+                          </p>
+                        )}
+                      </div>
+                      {typeof dayTotal === "number" && dayTotal > 0 && (
+                        <span className="text-sm font-medium text-ink">
+                          Day total: {formatMoney(dayTotal, currency)}
+                        </span>
                       )}
                     </div>
 
@@ -355,6 +406,18 @@ export default function ItineraryDetailPage() {
                                 <p className="mt-1 text-slate-600">
                                   {activity.description}
                                 </p>
+                              )}
+                              {(activity.images?.length ?? 0) > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                  {activity.images?.map((url) => (
+                                    <img
+                                      key={url}
+                                      src={assetUrl(url)}
+                                      alt={activity.name}
+                                      className="h-20 w-28 rounded-lg object-cover"
+                                    />
+                                  ))}
+                                </div>
                               )}
                             </li>
                           ))}
@@ -412,7 +475,8 @@ export default function ItineraryDetailPage() {
                   </CardContent>
                 </Card>
               </li>
-            ))}
+              );
+            })}
           </ol>
         )}
       </section>

@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { api } from "@/lib/api/client";
 import { getErrorMessages } from "@/lib/api/errors";
@@ -15,6 +14,14 @@ import { isValidMongoId } from "@/lib/validation";
 
 type ProviderType = "hotel" | "airline";
 type Action = "deactivate" | "reactivate";
+
+interface ProviderOption {
+  id: string;
+  type: ProviderType;
+  name: string;
+  code?: string;
+  isActive: boolean;
+}
 
 interface ProviderResult {
   providerId: string;
@@ -32,11 +39,33 @@ export function ProvidersClient() {
   const [type, setType] = useState<ProviderType>("hotel");
   const [providerId, setProviderId] = useState("");
   const [idError, setIdError] = useState<string | null>(null);
+  const [providers, setProviders] = useState<{
+    hotels: ProviderOption[];
+    airlines: ProviderOption[];
+  } | null>(null);
+  const [providersError, setProvidersError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<{ hotels: ProviderOption[]; airlines: ProviderOption[] }>(
+        "/admin/providers",
+      )
+      .then((result) => {
+        if (active) setProviders(result);
+      })
+      .catch((error) => {
+        if (active) setProvidersError(getErrorMessages(error).join(" "));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function validateId(): boolean {
   const value = providerId.trim();
@@ -117,22 +146,41 @@ export function ProvidersClient() {
           <Select
             label="Provider type"
             value={type}
-            onChange={(event) => setType(event.target.value as ProviderType)}
+            onChange={(event) => {
+              setType(event.target.value as ProviderType);
+              setProviderId("");
+              setIdError(null);
+            }}
           >
             <option value="hotel">Hotel</option>
             <option value="airline">Airline</option>
           </Select>
-          <Input
-            label="Provider id (required)"
-            placeholder="24-character id of the hotel or airline"
-            hint="Required. There is no provider list yet, so paste the id of the hotel or airline you want to change."
+          <Select
+            label={type === "hotel" ? "Hotel (required)" : "Airline (required)"}
             value={providerId}
-            onChange={(event) => setProviderId(event.target.value)}
-            error={idError}
-            maxLength={24}
-            autoComplete="off"
-          />
+            onChange={(event) => {
+              setProviderId(event.target.value);
+              setIdError(null);
+            }}
+            error={idError ?? undefined}
+          >
+            <option value="">Select a provider…</option>
+            {(type === "hotel" ? providers?.hotels : providers?.airlines)?.map(
+              (provider) => (
+                <option key={provider.id} value={provider.id}>
+                  {provider.name}
+                  {provider.code ? ` (${provider.code})` : ""}
+                  {provider.isActive ? "" : " — deactivated"}
+                </option>
+              ),
+            )}
+          </Select>
         </div>
+        {providersError && (
+          <p role="alert" className="text-sm text-red-600">
+            Could not load providers: {providersError}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"

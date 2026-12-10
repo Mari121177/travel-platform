@@ -24,6 +24,7 @@ import { BookingStatusBadge } from "./BookingStatusBadge";
 const FILTERS: { value: "" | ReservationStatus; label: string }[] = [
   { value: "", label: "All reservations" },
   { value: "Confirmed", label: "Confirmed" },
+  { value: "Completed", label: "Completed" },
   { value: "PendingPayment", label: "Awaiting payment" },
   { value: "Cancelled", label: "Cancelled" },
   { value: "Expired", label: "Expired" },

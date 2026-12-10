@@ -1,4 +1,4 @@
-import { Controller, Param, Patch } from '@nestjs/common';
+import { Controller, Get, Param, Patch } from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiForbiddenResponse,
@@ -24,6 +24,17 @@ import { ProviderParamsDto } from './dto/provider-params.dto';
 @Controller('admin/providers')
 export class AdminProvidersController {
   constructor(private readonly providersService: AdminProvidersService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'ACC-13/ACC-15: list hotels and airlines for the admin dropdowns',
+  })
+  @ApiOkResponse({
+    description: 'Returns { hotels, airlines } with id, name, active flag',
+  })
+  list() {
+    return this.providersService.list();
+  }
 
   @Patch(':type/:id/deactivate')
   @ApiOperation({
