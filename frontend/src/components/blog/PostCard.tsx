@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Heart } from "@/components/ui/icons";
 import { assetUrl } from "@/lib/api/client";
+import { SafeImage } from "@/components/ui/SafeImage";
 import type { PostListItem } from "@/lib/blog/types";
 import { formatDate } from "@/lib/utils";
 
@@ -17,11 +18,9 @@ export function PostCard({
     <article className="group card-surface flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-pop">
       {post.coverImage && (
         <Link href={`/blog/${post._id}`} tabIndex={-1} aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <SafeImage
             src={assetUrl(post.coverImage)}
-            alt=""
-            loading="lazy"
+            alt={post.title}
             className="h-44 w-full object-cover"
           />
         </Link>

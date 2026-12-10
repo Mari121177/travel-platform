@@ -5,6 +5,7 @@ import { PostEngagement } from "@/components/blog/PostEngagement";
 import { Badge } from "@/components/ui/Badge";
 import { Map } from "@/components/ui/icons";
 import { assetUrl } from "@/lib/api/client";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { ApiError } from "@/lib/api/errors";
 import { fetchPost, fetchPublicItinerary, type PublicItinerarySummary } from "@/lib/blog/server";
 import { buttonClasses } from "@/lib/ui";
@@ -93,11 +94,11 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       )}
 
       {cover && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <SafeImage
           src={assetUrl(cover)}
-          alt=""
+          alt={post.title}
           className="mt-6 max-h-[28rem] w-full rounded-2xl object-cover"
+          loading="eager"
         />
       )}
 
@@ -109,8 +110,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {rest.map((url) => (
             <li key={url}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={assetUrl(url)} alt="" loading="lazy" className="h-40 w-full rounded-xl object-cover" />
+              <SafeImage src={assetUrl(url)} alt="" className="h-40 w-full rounded-xl object-cover" />
             </li>
           ))}
         </ul>
