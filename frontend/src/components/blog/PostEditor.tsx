@@ -19,6 +19,7 @@ import { POST_BODY_MAX, POST_TITLE_MAX } from "@/lib/blog/constants";
 import { addTag } from "@/lib/blog/format";
 import type { PostDetail, PostInput, PostStatus } from "@/lib/blog/types";
 import { useAsync } from "@/lib/blog/useAsync";
+import { revalidateBlogPost } from "@/lib/blog/revalidate";
 import { buttonClasses } from "@/lib/ui";
 import { ImageManager, type StagedImage } from "./ImageManager";
 import { TagInput } from "./TagInput";
@@ -75,6 +76,8 @@ function EditLoader({ postId }: { postId: string }) {
 
 function PostForm({ postId, initial }: { postId?: string; initial?: PostDetail }) {
   const router = useRouter();
+  const { user } = useAuth();
+  const authorId = initial?.author?._id ?? user?.id;
   const [title, setTitle] = useState(initial?.title ?? "");
   const [body, setBody] = useState(initial?.body ?? "");
   const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
@@ -128,6 +131,7 @@ function PostForm({ postId, initial }: { postId?: string; initial?: PostDetail }
       let id = postId;
       if (postId) {
         await updatePost(postId, input);
+        await revalidateBlogPost(postId, authorId);
       } else {
         const created = await createPost(input);
         id = created._id;
@@ -145,6 +149,7 @@ function PostForm({ postId, initial }: { postId?: string; initial?: PostDetail }
           setSaving(null);
           return;
         }
+        await revalidateBlogPost(created._id, authorId);
       }
       router.push(status === "published" ? `/blog/${id}` : "/blog/mine");
     } catch (error) {

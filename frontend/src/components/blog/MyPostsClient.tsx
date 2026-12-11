@@ -14,6 +14,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { getErrorMessages } from "@/lib/api/errors";
 import { deletePost, listMyPosts } from "@/lib/blog/api";
+import { revalidateBlogPost } from "@/lib/blog/revalidate";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import type { MyPostItem, PostStatus } from "@/lib/blog/types";
 import { useAsync } from "@/lib/blog/useAsync";
 import { buttonClasses } from "@/lib/ui";
@@ -27,6 +29,7 @@ const FILTERS: { value: PostStatus | ""; label: string }[] = [
 
 // BLG-03: my posts, drafts included
 export function MyPostsClient() {
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<PostStatus | "">("");
   const [target, setTarget] = useState<MyPostItem | null>(null);
@@ -44,6 +47,7 @@ export function MyPostsClient() {
     setDeleting(true);
     try {
       await deletePost(target._id);
+      await revalidateBlogPost(target._id, user?.id);
       setNotice({ variant: "success", lines: [`"${target.title}" was deleted.`] });
       posts.reload();
     } catch (error) {

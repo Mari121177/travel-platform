@@ -8,6 +8,7 @@ import { Plus, Trash } from "@/components/ui/icons";
 import { assetUrl } from "@/lib/api/client";
 import { getErrorMessages } from "@/lib/api/errors";
 import { addPostImage, removePostImage } from "@/lib/blog/api";
+import { revalidateBlogPost } from "@/lib/blog/revalidate";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, POST_MAX_IMAGES } from "@/lib/blog/constants";
 import { imageIdFromUrl } from "@/lib/blog/format";
 
@@ -97,6 +98,9 @@ export function ImageManager({
     }
     setMessages([...problems, ...failures]);
     setUploading(false);
+    if (postId && current.length !== existing.length) {
+      await revalidateBlogPost(postId);
+    }
   }
 
   async function confirmRemove() {
@@ -105,6 +109,7 @@ export function ImageManager({
     try {
       await removePostImage(postId, imageIdFromUrl(removeUrl));
       onExistingChange(existing.filter((url) => url !== removeUrl));
+      await revalidateBlogPost(postId);
     } catch (error) {
       setMessages(getErrorMessages(error));
     } finally {
