@@ -184,7 +184,16 @@ function ReviewsList({ hotelId }: { hotelId: string }) {
                   <div className="space-y-2">
                     {review.reply && (
                       <div className="rounded-lg bg-brand-50 p-3 text-sm">
-                        <p className="font-semibold text-ink">Your reply</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold text-ink">Your reply</p>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => startReply(review)}
+                          >
+                            Edit reply
+                          </Button>
+                        </div>
                         <p className="text-slate-600">{review.reply}</p>
                       </div>
                     )}
