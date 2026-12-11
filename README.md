@@ -4,6 +4,23 @@ Software Project I, Winter 2026 (German International University)
 
 Stack: NestJS (backend), Next.js (frontend), MongoDB Atlas (database).
 
+## Live demo
+
+- **Frontend:** https://tripelle.vercel.app/
+- **Backend API:** https://travel-platform-api-3kpq.onrender.com/
+- **Swagger UI:** https://travel-platform-api-3kpq.onrender.com/api/docs
+
+The backend runs on Render's free plan and may take up to a minute to wake up
+after a period of inactivity.
+
+Demo traveler account: `demo@voyara.com` / `Demo1234`
+
+Demo data can be added again (add-only, never deletes) with:
+
+```bash
+cd backend && node scripts/seed-demo.mjs
+```
+
 ## Repository structure
 
 ```
