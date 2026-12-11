@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { WorldSkyline } from "@/components/layout/WorldSkyline";
 import { DestinationShowcase } from "@/components/public/DestinationShowcase";
+import { HomeCtaActions, HomeCtaText } from "@/components/public/HomeCta";
 import {
   ArrowRight,
   BookOpen,
@@ -230,10 +231,7 @@ export default function LandingPage() {
             <h2 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
               Ready to plan your next trip?
             </h2>
-            <p className="mt-2 text-sm text-brand-50/90">
-              Create a free account and keep every booking and itinerary
-              together.
-            </p>
+            <HomeCtaText />
             <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-3">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-accent-300">From</p>
@@ -267,18 +265,7 @@ export default function LandingPage() {
             <p className="text-center text-[10px] font-bold uppercase tracking-[0.14em] text-accent-300">
               Admit one traveller
             </p>
-            <Link
-              href="/register"
-              className="inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-base font-semibold text-brand-800 transition hover:bg-brand-50"
-            >
-              Create account
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center rounded-xl border border-accent-300 bg-accent-300/10 px-5 py-3 text-base font-semibold text-white transition hover:bg-accent-300/20"
-            >
-              Log in
-            </Link>
+            <HomeCtaActions />
           </div>
         </div>
       </section>
