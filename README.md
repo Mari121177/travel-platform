@@ -13,6 +13,14 @@ Stack: NestJS (backend), Next.js (frontend), MongoDB Atlas (database).
 The backend runs on Render's free plan and may take up to a minute to wake up
 after a period of inactivity.
 
+Demo traveler account: `demo@voyara.com` / `Demo1234`
+
+Demo data can be added again (add-only, never deletes) with:
+
+```bash
+cd backend && node scripts/seed-demo.mjs
+```
+
 ## Repository structure
 
 ```
