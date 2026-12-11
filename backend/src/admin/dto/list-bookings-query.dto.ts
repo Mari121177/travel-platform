@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsISO8601, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, IsOptional, Min } from 'class-validator';
 
 export const AdminBookingType = {
   All: 'all',
@@ -52,11 +52,10 @@ export class ListAdminBookingsQueryDto {
   @IsISO8601()
   travelTo?: string;
 
-  @ApiPropertyOptional({ default: 1, maximum: 10 })
+  @ApiPropertyOptional({ default: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(10)
   page: number = 1;
 }

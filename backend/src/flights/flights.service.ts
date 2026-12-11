@@ -98,7 +98,14 @@ export class FlightsService {
         flight: flight._id,
         $expr: { $gt: [{ $add: ['$bookedSeats', '$heldSeats'] }, 0] },
       });
-      if (seatsTaken) throw new ConflictException('Airports cannot be changed once the flight has bookings');
+      const hasBookings = await this.bookings.hasBookingsForFlight(
+        String(flight._id),
+      );
+      if (seatsTaken || hasBookings) {
+        throw new ConflictException(
+          'Airports cannot be changed once the flight has bookings',
+        );
+      }
     }
     if (dep === arr) throw new BadRequestException('Departure and arrival airports must differ');
 
@@ -130,23 +137,43 @@ export class FlightsService {
       throw e;
     }
 
-    // FLT-05: notify passengers with Confirmed bookings (never blocks the update)
-    if (timeChanged) await this.notifyScheduleChange(flight, depZone, arrZone, oldDep);
+    // FLT-05: keep booking snapshots current, then notify Confirmed passengers
+    // (notifications never block the update).
+    if (timeChanged) {
+      await this.bookings.resyncFlightTimes(flight);
+      await this.notifyScheduleChange(flight, depZone, arrZone, oldDep);
+    }
     return this.view(flight);
   }
 
   // ---------------- FLT-06 ----------------
   async cancel(id: string, dto: CancelFlightDto, user: AuthUser) {
     const flight = await this.getOwnedFlight(id, user);
+
+    // Retry: an earlier attempt saved the flight as Cancelled but failed while processing its
+    // bookings. cancelAllForFlight is idempotent, so finishing the job is safe.
+    if (flight.status === FlightStatus.CANCELLED && flight.cancellationPending) {
+      return this.finishCancellation(flight);
+    }
+
     this.assertScheduled(flight);
     flight.status = FlightStatus.CANCELLED;
     flight.cancelReason = dto.reason;
     flight.cancelledAt = new Date();
+    flight.cancellationPending = true;
     await flight.save();
+    return this.finishCancellation(flight);
+  }
 
-    // Adala's method: cancels Confirmed bookings (100% refund), releases seats,
-    // expires pending holds and sends the FLIGHT_CANCELLED notifications itself.
+  /**
+   * Cancels Confirmed bookings (100% refund), releases seats, expires pending holds and sends the
+   * FLIGHT_CANCELLED notifications (all inside the flight-bookings module). The flag is cleared only
+   * after that succeeds, so a failure leaves the flight retryable instead of half-cancelled.
+   */
+  private async finishCancellation(flight: FlightDocument) {
     const bookings = await this.bookings.cancelAllForFlight(flight.id);
+    flight.cancellationPending = false;
+    await flight.save();
     return { ...(await this.view(flight)), bookings };
   }
 

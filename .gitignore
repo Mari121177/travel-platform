@@ -6,3 +6,8 @@ dist/
 *.tsbuildinfo
 # Uploaded images (GEN-08) are stored on the server and never committed
 /backend/uploads/
+# Local database backups before destructive cleanup
+/backend/backups/
+# Evaluation upload fixtures and generated test credentials
+/eval-fixtures/
+/backend/eval-credentials.local.txt

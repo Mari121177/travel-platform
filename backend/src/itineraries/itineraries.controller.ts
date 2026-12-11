@@ -44,9 +44,10 @@ export class ItinerariesController {
   // NOTE: when you add GET /itineraries/public/search (ITN-20), declare it
   // ABOVE this route, otherwise ":id" will swallow "public".
   @Get(':id')
-  @Roles(Role.User)
+  @Roles(Role.User, Role.Admin)
   @ApiOperation({
-    summary: 'Get one itinerary; private ones are owner-only (ITN-03)',
+    summary:
+      'Get one itinerary; private ones are owner-only, admins may view any (ITN-03, GEN-10)',
   })
   findOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.itinerariesService.findOne(id, user);

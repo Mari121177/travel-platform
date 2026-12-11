@@ -53,6 +53,23 @@ export class AirlinesService {
     return airline;
   }
 
+  // ACC-13/ACC-15: admin picks an airline by name instead of pasting an id.
+  async listAllForAdmin() {
+    const airlines = await this.model
+      .find()
+      .select('name code isActive')
+      .sort({ name: 1 })
+      .lean()
+      .exec();
+    return airlines.map((airline) => ({
+      id: String(airline._id),
+      type: 'airline' as const,
+      name: airline.name,
+      code: airline.code,
+      isActive: airline.isActive,
+    }));
+  }
+
   // FLT-01: moderator edits their own airline (name, code, logo)
   async update(id: string, dto: UpdateAirlineDto, user: AuthUser) {
     this.assertManages(await this.findOne(id), user);

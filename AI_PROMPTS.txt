@@ -1164,3 +1164,440 @@ Address Habiba's review: reject any future date of birth, including one before d
 How the output was used:
 Changed the DOB guard from comparing with departure time to comparing with the current date. Tested the exact case (DOB 2026-12-01, infant, departure 2026-12-20): returned 400. A valid 2026-01-01 infant still returned 201. Build/lint pass.
 ================================================
+================================================
+Date: 2026-11-25
+Student: Mariam
+Tool: OpenCode
+Related Requirement: Milestone 2 foundation; GEN-12, ACC-04, ACC-19, ACC-14, ACC-16, ACC-07a, ACC-13, GEN-07, GEN-10, GEN-16, GEN-17
+Category: Architecture, Implementation, Testing
+Prompt:
+Analyze the Milestone 2 plan and requirements, sync develop, add the missing public reference-data endpoints, then build the shared Next.js 15 + Tailwind 3 foundation and my pages (landing, login, register, profile, admin accounts, admin reports).
+How the output was used:
+- Synced the local develop branch to origin/develop after finding it was stale.
+- Added GET /api/reference/countries and GET /api/reference/cities on a separate backend branch (PR #70), because the frontend needs currency and city lists and no public endpoints existed.
+- Scaffolded the Next.js 15 App Router frontend with TypeScript and Tailwind 3 on port 3001, and configured the /api and /uploads proxy.
+- Built the shared foundation: design tokens, UI kit (Button, Input, Select, Modal, Table, Badge, Pagination, Spinner, EmptyState, ErrorState, and related components), api client with silent refresh and error handling, AuthProvider on /api/auth/me, role guards, role-based layouts/header/sidebar/footer, notification bell, and placeholders for every agreed route.
+- Implemented the landing page, login, register, profile (edit, password change, deactivation) and admin accounts/reports, including suspend/reactivate/reset-password and create-moderator.
+- Verified with npm run build, npm run lint, npm run typecheck, and live proxy tests for login, cookies, refresh, logout, admin accounts, reports, notifications and reference data.
+================================================
+
+Date: 2026-11-27
+Student: Hana
+Tool: Claude
+Related Requirement: HTL-02, HTL-11, HTL-12, HTL-15, HTL-24
+
+Prompt:
+Read the team's frontend foundation and help me build the public hotel search
+and hotel details pages using the shared API client and UI components, and
+explain each file and what each part does step by step; change the
+city/country dropdowns to a typeable destination box.
+
+How the output was used:
+Used as the base for /hotels and /hotels/[id]. Placed the files in my own route
+folder, tested search, filters, sorting, validation, room selection, the Book
+link agreed with Maya and the not-found/error states in the browser, and ran
+lint and build before opening the PR. After Mariam's review, fixed the loading
+state when the URL has no complete search and reset the reviews and selected
+rooms when switching hotels.
+
+Date: 2026-11-28
+Student: Hana
+Tool: Claude
+Related Requirement: HTL-01, HTL-03, HTL-04, HTL-06, HTL-08, HTL-09, HTL-10, GEN-08
+
+Prompt:
+Help me build the hotel moderator pages (dashboard, hotel profile and policies,
+availability calendar with open/block dates, add-room form) on top of the
+foundation, matching my backend DTOs and error codes, and explain each file
+and what each part does step by step.
+
+How the output was used:
+Used as the base for the /moderator/hotel pages. Tested each page as the hotel
+moderator: saving the profile and policies, photo upload limits, duplicate
+cancellation tiers, blocking and opening date ranges (including the 409 overlap
+error), and adding a room (including the duplicate room number error). Changed
+"Undo" to "Discard changes", fixed a duplicate React key found while testing,
+and made the dashboard checklist look a month ahead. Used the calendar to find
+that room 101 had been deactivated during testing and reopened its dates.
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-11, FLT-12, FLT-17, GEN-06
+Category: TypeScript types and display helpers
+I am building the /flights pages in Next.js against my merged flight search and details endpoints. 
+Read the backend DTOs for GET /api/flights/search, GET /api/flights/:id and GET /api/airports 
+and give me matching TypeScript types (including the optional return leg and the "No flights found" message), 
+and small helpers that format duration and read the airport-local time and date from the ISO strings without converting to the browser time zone.
+How the output was used: Created types.ts and format.ts from the suggested types and helpers after comparing the field names with the backend DTOs; the pages use the *Local fields for display (GEN-06).
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-11, FLT-02
+Category: Airport search input
+Using the shared Input component and fetch client, can you help me write the airport search input for the flight search form: 
+debounce the search against GET /api/airports?q=, abort stale requests, show loading, error and "No airports found"
+states in the dropdown, close on outside click, and make the value the chosen IATA code only, so typed text counts as not chosen.
+How the output was used: Added AirportPicker.tsx, changed the dropdown border and hover classes to the project's colour tokens, and tested typing in both fields in the browser.
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-11, FLT-12, GEN-16
+Category: Search form and validation
+How do I make a search form for /flights? I want to include one-way and round-trip options, two airport pickers, date fields, 
+adults/children/infants counts and a cabin select, using only the shared UI components, and validate listed airports, different origin and destination, no past departure, 
+return not before departure, at least one adult and infants not above adults. 
+After testing, I asked for these changes: let me clear the count fields while typing, with children and infants defaulting back to 0 and adults to 1 
+when the field loses focus, and let me type a date in one go as DD/MM/YYYY with a calendar button.
+How the output was used: Created SearchForm.tsx and DateField.tsx and applied the follow-up edits; I tested the validation messages, the empty-field behaviour of the counts and the typed and calendar date entry in the browser.
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-12, FLT-15, GEN-05, GEN-16
+Category: Results page with URL state
+I want to make /flights so the search, sort (price, duration, departure time), min/max price and page all live in the URL query string and drive a fetch to GET /api/flights/search. 
+Show skeleton cards while loading, an error state with retry, a "No flights found" state, separate outbound and return lists for round trips, 
+a flight card with local times and cabin badges, and the shared Pagination using the larger of the two total page counts.
+How the output was used: I created the files and replaced the placeholder page. I added 12 test flights with cabins in MongoDB 
+so there were 13 flights on CAI to DXB, and checked sorting, the price filter, page 2, and that a refresh keeps the same page and sort.
+Date: 2026-11-27
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-17, GEN-06
+Category: Flight details page
+How do I build a flight details page showing times, cabins, baggage and the cancellation policy, with loading, error and not-found states?
+How the output was used: I created the component and page, applied the back-navigation fix, 
+and tested opening a flight from the results and going back with the same search, sort and page.
+Date: 2026-11-28
+Student: Mariam
+Tool: OpenCode
+Related Requirement: GEN-14, GEN-17
+Category: Design system, implementation, verification
+Prompt:
+Apply the approved white-and-purple palette to the shared frontend design tokens without renaming component classes.
+How the output was used:
+Updated the Tailwind brand/accent/canvas/line/ink tokens, themeColor, shared Button variants, table surfaces and footers. Verified the compiled CSS values and ran lint/build. Documented the palette and common classes in frontend/README.md for the team.
+Date: 2026-11-28
+Student: Mariam
+Tool: OpenCode
+Related Requirement: Milestone 2 integration (FLT-05, FLT-06, PAY-03, HTL-02, HTL-11, HTL-12, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, FLT-11, FLT-12, FLT-15, FLT-17)
+Category: Code review, integration, testing
+Prompt:
+Review the open teammate PRs against the PDF requirements, verify the API contracts, run lint/typecheck/build in read-only temporary copies, and merge only PRs that match the backend.
+How the output was used:
+Reviewed and merged the backend fixes for payments, flights and hotel bookings, the reference-data endpoints, the frontend foundation, and the hotel and flight public pages after verification. Requested changes on the hotel-booking PR for the AI log conflict, refund status on the details page, missing guest summary in the list, and the cancellation-quote guard. No teammate branch was edited during review.
+Date: 2026-11-28
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: GEN-07, ACC-17, GEN-05, GEN-16
+Category: Admin list pages
+Read the backend code for GET /api/admin/audit-logs and GET /api/admin/bookings, 
+then help me implement two pages in the style of the Accounts page. Audit logs: newest first, 10 per page, filter by action and target id. 
+Bookings: flights and hotels together, filter by type, status, booking dates and travel dates, with the backend's 10-page limit. 
+Both need loading, error and empty states.
+How the output was used: Created page.tsx and a client component for each page. 
+I compared the fields and filters with the backend DTOs, and checked the code with typecheck, lint and build. 
+I could not test them in the browser because I did not have an admin login.
+Date: 2026-11-28
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: ACC-15
+Category: Admin provider deactivation
+The backend only has deactivate and reactivate endpoints for providers (by id) and no list. 
+I want to make a providers page where the admin picks hotel or airline and enters the id, with a confirmation before deactivating, 
+the backend's result and errors shown, and a short list of changes made in the session.
+How the output was used: Created the page and client component using the shared ConfirmDialog, Alert and form components. 
+I checked it with typecheck, lint and build; it is not tested in the browser (no admin login). 
+I noted the missing list endpoint in the PR.
+Date: 2026-11-28
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: BON-01, ACC-17
+Category: Admin analytics (bonus)
+Using GET /api/admin/analytics, build a page with a date range and 7, 30 and 90 day presets, summary tiles 
+(bookings, revenue, providers) and a per-provider table with a plain-Tailwind revenue share bar, since chart libraries are not allowed. 
+Send the end date as the end of its day.
+How the output was used: I created the page and client component, and checked them with typecheck, lint and build. 
+They are not tested in the browser (no admin login).
+Date: 2026-11-28
+Student: Maya
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-20, HTL-21
+Category: Code generation
+Prompt:
+Using the foundation files (API client, auth provider, UI components, route guard) and the backend Swagger endpoints, write the Milestone 2 frontend for hotel booking: the booking page linked from the hotel details page (/hotel-bookings/new with hotelId, roomIds, dates, guests), my reservations list with upcoming/past/cancelled tabs, and the reservation details page with the hold countdown, link to checkout and cancellation with a refund preview. Use only the shared components and native fetch, with loading, error and empty states.
+How the output was used:
+Used the generated pages and components as the base of app/(user)/hotel-bookings/**, components/hotel-bookings/** and lib/hotel-bookings/**. I adjusted them to the real project (import paths, component props, hotel response fields) and tested the flows in the browser against the backend.
+Date: 2026-11-29
+Student: Maya
+Tool: Claude
+Related Requirement: requirements PAY-03, HTL-20, HTL-21
+Category: Debugging
+Prompt:
+Fix conflicts
+How the output was used:
+Changed files: BookingDetails.tsx, BookingList.tsx, NewBookingForm.tsx, lib/hotel-bookings/format.ts, lib/hotel-bookings/types.ts, plus the new RefundStatus.tsx.
+
+================================================
+Date: 2026-12-05
+Student: Malk
+Tool: Claude
+Related Requirement: FLT-30, FLT-04, FLT-05
+Prompt:
+Asked Claude for two read endpoints so the airline moderator pages can list the airline's flights and load a flight with its cabin ids.
+How the output was used:
+Starting point for my module; reviewed it, built and linted it, and tested the endpoints in Swagger.
+================================================
+Date: 2026-11-28
+Student: Hana Esam
+Tool: Claude
+Related Requirement: HTL-03, HTL-05, HTL-06
+Category: Code generation
+Prompt:
+Add a GET /api/hotels/:id/rooms endpoint for the hotel moderator that returns
+every room of their own hotel (active and inactive) with its open and blocked
+date ranges and their ids, using the same role and ownership checks as the
+other room routes, and explain each part step by step.
+How the output was used:
+Added the route to the hotels controller and the listRooms method to the
+service. Tested in Swagger: own hotel 200 with all rooms and range ids, another
+hotel 403, invalid id 400, logged out 401. Opened as a separate backend PR.
+================================================
+
+Date: 2026-12-02
+Student: Hana Esam
+Tool: Claude
+Related Requirement: HTL-03, HTL-05, HTL-06
+Category: Code generation
+Prompt:
+Build the hotel moderator's Rooms pages: a list of all rooms with price, open
+dates and status, and a room page to edit beds, guests and price, change or
+remove open and blocked date ranges, deactivate or reactivate the room, and
+delete it (offering to deactivate when the backend refuses). Reuse the existing
+RoomForm and AddRangeForm and the foundation components, and explain each file
+and what each part does step by step.
+How the output was used:
+Reviewed and added the files on my branch, locked room number and type in edit
+mode to match the backend. Tested in the browser: edit price, empty price
+error, change and remove ranges, overlap 409 message, add a block, deactivate
+and reactivate, delete a test room, and an invalid room id. Lint and build pass.
+================================================
+================================================
+Date: 2026-12-01
+Student: Maya
+Tool: Claude
+Related Requirement: HTL-22, HTL-23
+Category: Code generation
+Prompt:
+Help me to do frontend for hotel reviews and the hotel moderator reservations view: the reviews pages (list of completed stays, create, edit and delete a review with a star rating, show the hotel reply) and the moderator page listing the reservations of the assigned hotel with the guest, a status filter and pagination, using the shared components and the real API.
+How the output was used:
+Used the generated pages and components as the base of app/(user)/reviews, app/(moderator)/moderator/hotel-reservations, components/hotel-bookings and lib/hotel-bookings, then tested every flow in the browser against the backend with a user and a hotel moderator account.
+================================================
+================================================
+Date: 2026-12-06
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: FLT-11, FLT-19
+Category: Flight details booking link
+Prompt:
+The booking page is /flight-bookings/new?flightId=<id>&cabinClass=<cabin>, plus &returnFlightId=<id> for round trips. 
+Add a Book button for each cabin on the flight details page that links to it. For round-trip searches, let the traveller 
+select one outbound and one return flight, disable return flights the backend would reject (different airline, or departing before the outbound arrives), 
+and pass returnFlightId on to the details page, which should offer Book only for cabins both flights have.
+How the output was used: Edited FlightCard.tsx (Select button for round trips), FlightsClient.tsx (picked flights and a Continue bar), 
+FlightDetailsClient.tsx (Book link per cabin, loads the return flight, shared card for both flights) and wrapped the page in Suspense in [id]/page.tsx. 
+I checked the code with typecheck, lint and build. In the browser I tested a round-trip search with a test return flight I added to 
+MongoDB: selecting both flights, Continue, the cabin rule, and that Book opens the booking page with returnFlightId in the URL. I did not test Reserve or checkout.
+================================================
+Date: 2026-12-07
+Student: Malk
+Tool: Claude
+Related Requirement: FLT-01, FLT-03 to FLT-06, FLT-08, FLT-09, FLT-29, FLT-30
+Prompt:
+Asked Claude for the Next.js airline moderator pages: dashboard, profile and logo, policies, flights list, create and edit flight, cabins, bookings and CSV export.
+How the output was used:
+Starting point for my pages; reviewed it, ran lint and build, and tested the pages and API calls.
+================================================
+================================================
+Date: 2026-12-07
+Student: Malk
+Tool: Claude
+Related Requirement: BLG-01 to BLG-13, GEN-08, GEN-09
+Prompt:
+Asked Claude for the Next.js blog pages: story list with search and tags, post page with likes and comments, author page, editor with images and tags, my posts, and reporting.
+How the output was used:
+Starting point for my pages; reviewed it, ran lint and build, and tested the pages and API calls.
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: Flight booking flow (passenger details, baggage, booking summary)
+Category: Flight booking form
+Prompt:
+Build the flight booking page at /flight-bookings/new?flightId=<id>&cabinClass=<cabin> using the real backend API from Swagger, native fetch and the shared client only. It needs a passenger details form for each passenger, extra baggage selection, field-level validation errors from the backend, a booking summary with the fare and baggage fee, and loading, error and empty states.
+How the output was used: I used the generated code as a starting point inside my own route folder. I read the request and response shapes from Swagger, tested the form with valid and invalid data, and ran typecheck, lint and build before opening PR #89.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: Flight booking flow (seat hold)
+Category: Seat hold and link to checkout
+Prompt:
+Add a Reserve button that creates a seat hold through the backend. After the hold succeeds, show the hold and link to /checkout/flight/<bookingId>. Do not edit the checkout page, because it belongs to Habiba Ahmed. Handle errors such as seats no longer available or an expired hold.
+How the output was used: I only link to the fixed checkout route and did not change any checkout file. I tested the hold and then paid on Habiba's checkout page, and the booking became Confirmed.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: FLT-09
+Category: My flight bookings, booking details, cancellation preview and cancel
+Prompt:
+Build /flight-bookings with All, Upcoming, Past and Cancelled tabs, and a booking details page. On the details page add a Cancel booking button that first shows a cancellation preview dialog with the refund percentage and refund amount from the backend, asks for confirmation before cancelling, and then shows the Cancelled status and refund. Include loading, error and empty states.
+How the output was used: The refund percentage and amount come from the backend preview, not from frontend calculations. The destructive action needs confirmation in a dialog. I tested all four tabs, the cancel dialog and the Cancelled status. The dialog showed 0% refund and $0.00 because the airline has no cancellation tiers (FLT-09), which is correct behavior.
+================================================
+================================================
+Date: 2026-12-07
+Student: Adala Hussein
+Tool: Claude
+Related Requirement: FLT-09
+Category: E-ticket download and end-to-end testing with Stripe
+Prompt:
+Add a Download e-ticket button on the booking details page. After Habiba's checkout (PR #87) and my PR #89 were merged into develop, guide me step by step to test the flow locally: put the Stripe publishable key only in frontend/.env.local, run the Stripe CLI listener, put the whsec_ value only in backend/.env, restart the backend and frontend, then hold a seat, pay with the Stripe test card, download the e-ticket, check the cancellation preview, cancel, and check the refund status page and the four tabs. Do not use force or push to develop or main.
+How the output was used: I confirmed .env.local and backend/.env were git-ignored before and after saving the keys. Payment succeeded and the listener showed payment_intent.succeeded with a 200 response. The booking became Confirmed (FB-T6FKR4) and the e-ticket PDF showed the correct reference, passenger and total. After cancelling, the status changed to Cancelled and the refund status page showed no refund. I noticed checkout shows arrival 12:30 while my details page shows 10:30, and reported it to Mariam without changing Habiba's page. No keys or .env files were committed.
+
+Date: 2026-12-05
+Student: Habiba Ahmed
+Tool: Claude
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, GEN-01, GEN-05
+Category: Code generation
+Prompt:
+Help me implement checkout with Stripe Elements and the notifications list,
+using the frontend foundation and my payments API.
+How the output was used:
+Reviewed and added the files on my branch, and set up the Stripe test key.
+Changed Pay to stay disabled until the card details are complete after testing
+showed a false "Payment failed" error. Tested in the browser with the hotel
+booking pages: policies, declined card and retry, successful payment, hold
+expired, notifications and refund status. Lint and build pass.
+================================================
+
+Date: 2026-12-05
+Student: Habiba Ahmed
+Tool: Claude
+Related Requirement: PAY-01
+Category: Debugging
+Prompt:
+The payment succeeded but the booking was not confirmed. Here are my logs.
+How the output was used:
+Found the Stripe webhook secret in my .env did not match stripe listen.
+Updated it, restarted, and re-tested: the booking was confirmed.
+================================================
+
+
+
+================================================
+Date: 2026-12-01
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Category: Code generation
+Prompt:
+Build the My itineraries page (/itineraries) and the create form (/itineraries/new) for the Next.js frontend: a paginated list of the user's itineraries with title, Public/Private badge, country names, start date and day count, delete with a confirmation dialog, and a create form with title (max 100 characters), a multi-country picker, start date and visibility. Include loading, error and empty states.
+How the output was used:
+Used the generated pages and the shared helpers (types.ts and useCountries.ts) as the base for the itineraries list and the create form, and checked them against the itineraries API. Copilot's review found three issues, which I fixed: the list now shows the day count from dayCount, dates are formatted in UTC so they do not show a day early, and the list refetches when the requested page becomes empty after a delete. A second review found that overlapping requests could let a stale response overwrite the current page, which I also fixed. Lint and build pass. The PR was approved and merged (#81).
+================================================
+
+================================================
+Date: 2026-12-02
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-03, ITN-14, ITN-18, ITN-28
+Category: Code generation
+Prompt:
+Build the itinerary detail page (/itineraries/[id]): a header with title, visibility, countries, start date and day count, a budget summary from GET /itineraries/:id/budget-summary (total, categories, exchange-rate date and a stale-rate notice), city groups, a day-by-day view with activities, budget entries and transport costs, and an Export PDF button. Include loading, error and empty states.
+How the output was used:
+Used the generated page and the detail.ts helpers as the base for the detail page. I tested it against the real API with day, activity and budget entries in USD and EGP, and the converted totals were correct. Copilot's review found three issues, which I fixed: Edit and Export are now shown only to the owner, the PDF export goes through the API client's session refresh and retry flow, and money amounts keep fixed decimal places (JPY). Lint and build pass. The PR was approved and merged (#83).
+================================================
+
+================================================
+Date: 2026-12-02
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-08, ITN-05
+Category: Code generation
+Prompt:
+Fix the two Copilot review issues on my itinerary editor PR (overlapping refetches could overwrite newer data with stale responses, and a failed refresh after saving unmounted the editor and lost unsaved edits), and add day reordering with up and down buttons.
+How the output was used:
+Added a request sequence counter and a retry banner that keeps the editor mounted to the edit page, and added dayCount, onMove and the Up/Down/Delete buttons to DayRow, calling PATCH /itineraries/:id/days/reorder with the day id and the new position (1 = first day). The first build failed with type errors (the new dayCount prop and dayNumber possibly undefined), which I fixed by following the suggested changes. I tested moving days in the browser (first Up and last Down are disabled, days renumber), ran lint and build, replied to Copilot's threads and pushed. The PR was approved and merged (#84).
+================================================
+
+================================================
+Date: 2026-12-04
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-21, GEN-05, BON-02
+Category: Code generation
+Prompt:
+Build the public itineraries and favourites pages: /itineraries/public with search by keyword, country, city and minimum and maximum days with pagination, /itineraries/public/[id] as a read-only view with the author, days, activities and budget entries, a Clone button with a confirmation for logged-in users (a Log in prompt for guests), a reusable FavouriteButton for hotels and itineraries, and /favourites with a paginated list and remove with a confirmation. Use only the shared components and the native fetch client, with loading, error and empty states.
+How the output was used:
+Used the generated pages, the reusable components/favourites/FavouriteButton.tsx and local helpers in public/_lib/itinerary.ts so the PR does not depend on other unmerged pages. I tested the guest and logged-in flows manually against the local backend: search, the empty state, clone, save and unsave, and remove all work. Lint and build pass. Copilot's review then raised three issues (stale search results, a favourites lookup limited to 10 pages, and the button not disabled during the lookup), which I fixed in a follow-up PR (#97). The PR was approved and merged (#86).
+================================================
+
+================================================
+Date: 2026-12-08
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-21, ITN-25, ITN-26, BON-02
+Category: Planning
+Prompt:
+I pasted my closed pull requests (#81, #83, #84, #86) and the Milestone 2 plan and asked what is missing for my task and how many of my 6 allowed PRs are left.
+How the output was used:
+Found that #86 had been merged with three Copilot issues still open (stale public search results, favourites lookup limited to 10 pages, and the favourite button not disabled during the lookup), and that hotels and flights for itinerary city groups (ITN-25, ITN-26) were not built yet. I planned two last PRs: a small fix PR and the ITN-25/26 PR.
+================================================
+
+================================================
+Date: 2026-12-08
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-21, BON-02
+Category: Code generation
+Prompt:
+Fix the three open Copilot issues from PR #86: ignore superseded public search responses, check all pages of favourites when looking up whether an item is saved, and disable the favourite button until that lookup finishes. I attached a zip of my frontend src from develop.
+How the output was used:
+Added a request sequence guard to the public search page and an all-pages lookup with a checking state to FavouriteButton (also encoded the id in the delete URL). The change type-checks. I copied the two files into a new branch, ran lint and build, committed and opened the PR. Mariam approved and merged it (#97).
+================================================
+================================================
+Date: 2026-12-09
+Student: Habiba Khaled
+Tool: Claude
+Related Requirement: ITN-25, ITN-26
+Category: Code generation
+Prompt:
+Add hotels for each city group (GET /itineraries/:id/hotels) and flights to the first city (GET /itineraries/:id/flights) to the owner's itinerary detail page, reusing the existing hotel and flight cards, with loading, error and empty states. I attached my Swagger file and a zip of my frontend src from develop.
+How the output was used:
+Created trip.ts (readers for both responses), HotelsSection.tsx and FlightsSection.tsx, and added both sections to the detail page for the owner only. Swagger does not describe the response bodies, so the parsing is defensive and I will check it against real responses and adjust it if a field name differs. The flights section reuses Ghada's AirportPicker and FlightCard without editing her files. Lint and build pass. I copied the files into a new branch from develop and opened the PR.
+================================================
+================================================
+
+================================================
+Date: 2026-12-11
+Student: Malk
+Tool: Claude
+Related Requirement: FLT-03, FLT-30
+Prompt:
+Moderator flight details page showed 'Flight not found' and the moderator flight list was empty after creating a flight.
+How the output was used:
+Traced it to the airline filter in airline-flights.service.ts and changed it to match on an ObjectId.
+================================================
+================================================
+Date: 2026-12-11
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: ACC-17 (admin bookings list)
+Category: Bug fix
+Prompt: A tester reported that the USER column in Admin > Bookings shows raw ids instead of the user's name or email. I asked how to fix it. 
+Claude checked the code, found the admin list returns only userId, and proposed looking up the page's users in AdminBookingsService after the flight/hotel lists are merged, 
+plus showing name and email in the table with the id as a fallback.
+How the output was used: I applied the edits in admin-bookings.service.ts (inject the User model, one lookup per page, add userName and userEmail to each row) 
+and in BookingsClient.tsx (name over email in the USER cell, id as a fallback). I ran npx tsc --noEmit in backend and frontend, and both passed.

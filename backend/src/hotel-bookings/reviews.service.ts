@@ -75,7 +75,14 @@ export class ReviewsService {
     await this.recalculateRating(review.hotelId);
     return { deleted: true };
   }
-
+/** HTL-23 / GEN-10: the author always sees their own review of a reservation, even when it is hidden. */
+  async findMineForBooking(userId: string, bookingId: string) {
+    const review = await this.reviewModel
+      .findOne({ bookingId: oid(bookingId), userId: oid(userId) })
+      .lean();
+    if (!review) throw new NotFoundException('You have not reviewed this reservation');
+    return review;
+  }
   // HTL-24: public, newest first, paginated (hidden reviews excluded)
   async listForHotel(hotelId: string, query: PageQueryDto) {
     const page = query.page ?? 1;
@@ -104,9 +111,13 @@ export class ReviewsService {
     const data = reviews.map((review) => {
       const author = authorById.get(String(review.userId));
       return {
-        ...review,
+        _id: review._id,
+        rating: review.rating,
+        comment: review.comment,
+        reply: review.reply ?? null,
+        repliedAt: review.repliedAt ?? null,
+        createdAt: review.createdAt,
         author: {
-          _id: review.userId,
           name:
             author && author.status !== AccountStatus.Deactivated
               ? author.name
