@@ -7,6 +7,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Response } from 'express';
 import { Model, Types } from 'mongoose';
 import PDFDocument from 'pdfkit';
+import { create as createQr } from 'qrcode';
 import { utcToLocal } from '../flights/utils/time.util';
 import { Flight, FlightDocument } from '../flights/flight.schema';
 import { currencyDecimals, platformCurrency } from '../payments/payments.constants';
@@ -28,7 +29,6 @@ const COLORS = {
   light: '#c8a4d4', // Light Wisteria: labels on dark
   line: '#e6def5', // borders
   tint: '#f5f2fc', // soft backgrounds
-  success: '#047857',
 };
 
 const PAGE_W = 595.28; // A4 width in points
@@ -178,28 +178,28 @@ export class ETicketService {
       .fillColor(COLORS.light)
       .font('Helvetica-Bold')
       .fontSize(8)
-      .text('BOOKING REFERENCE', MARGIN, 34, { width: CONTENT_W, align: 'right', characterSpacing: 1.2 });
+      .text('BOOKING REFERENCE', MARGIN, 42, { width: CONTENT_W, align: 'right', characterSpacing: 1.2 });
     doc
       .fillColor('#ffffff')
       .font('Helvetica-Bold')
       .fontSize(22)
-      .text(b.reference ?? '-', MARGIN, 48, { width: CONTENT_W, align: 'right' });
-
-    // Status pill
-    const statusText = String(b.status).toUpperCase();
-    doc.font('Helvetica-Bold').fontSize(8);
-    const pillW = doc.widthOfString(statusText, { characterSpacing: 1 }) + 18;
-    const pillX = MARGIN + CONTENT_W - pillW;
-    doc.roundedRect(pillX, 80, pillW, 16, 8).fill('#d1fae5');
-    doc
-      .fillColor(COLORS.success)
-      .text(statusText, pillX, 84.5, { width: pillW, align: 'center', characterSpacing: 1 });
+      .text(b.reference ?? '-', MARGIN, 56, { width: CONTENT_W, align: 'right' });
 
     // ---------- Flight legs ----------
     let y = 146;
     const airline = b.airlineName ?? '-';
     for (const leg of legs) {
-      y = this.drawLeg(doc, leg, airline, String(b.cabinClass), zones, y) + 16;
+      const qrText = [
+        'TRIPELLE E-TICKET',
+        `Ref: ${b.reference}`,
+        `${leg.title === 'RETURN' ? 'Return' : 'Outbound'}: ${leg.flightNumber} ${leg.from}-${leg.to}`,
+        leg.departure ? `Date: ${leg.departure.toISOString().slice(0, 10)}` : '',
+        `Cabin: ${b.cabinClass}`,
+        `Passengers: ${b.passengers.length}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+      y = this.drawLeg(doc, leg, airline, String(b.cabinClass), zones, y, qrText) + 16;
     }
 
     // ---------- Passengers ----------
@@ -289,6 +289,21 @@ export class ETicketService {
     doc.end();
   }
 
+  /** Draws a QR code as vector squares, so it stays sharp when printed. */
+  private drawQr(doc: PDFKit.PDFDocument, text: string, x: number, y: number, size: number) {
+    const qr = createQr(text, { errorCorrectionLevel: 'M' });
+    const n = qr.modules.size;
+    const cell = size / n;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.modules.get(r, c)) {
+          doc.rect(x + c * cell, y + r * cell, cell + 0.15, cell + 0.15);
+        }
+      }
+    }
+    doc.fill(COLORS.ink);
+  }
+
   private sectionTitle(doc: PDFKit.PDFDocument, title: string, y: number) {
     doc.fillColor(COLORS.ink).font('Times-Bold').fontSize(15).text(title, MARGIN, y);
   }
@@ -301,9 +316,10 @@ export class ETicketService {
     cabin: string,
     zones: Map<string, string>,
     top: number,
+    qrText: string,
   ): number {
-    const h = 132;
-    const stubW = 120;
+    const h = 150;
+    const stubW = 136;
     const mainW = CONTENT_W - stubW;
 
     doc.roundedRect(MARGIN, top, CONTENT_W, h, 12).lineWidth(1).fillAndStroke('#ffffff', COLORS.line);
@@ -331,14 +347,14 @@ export class ETicketService {
       .fillColor(COLORS.ink)
       .font('Helvetica-Bold')
       .fontSize(10)
-      .text(`${airline}  ·  ${leg.flightNumber}`, MARGIN + 20, top + 28);
+      .text(`${airline}  ·  ${leg.flightNumber}  ·  ${cabin}`, MARGIN + 20, top + 28);
 
     const dep = leg.departure ? this.localParts(leg.departure, zones.get(leg.from)) : null;
     const arr = leg.arrival ? this.localParts(leg.arrival, zones.get(leg.to)) : null;
 
     const leftX = MARGIN + 20;
     const rightX = MARGIN + mainW - 20 - 130;
-    const rowY = top + 52;
+    const rowY = top + 60;
 
     const place = (x: number, code: string, t: LocalTime | null, align: 'left' | 'right') => {
       doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(26).text(t?.time ?? '--:--', x, rowY, { width: 130, align });
@@ -368,15 +384,17 @@ export class ETicketService {
       doc.fillColor(COLORS.muted).font('Helvetica').fontSize(8).text(dur, lineStart, lineY + 10, { width: lineEnd - lineStart, align: 'center' });
     }
 
-    // Stub: cabin and route
-    const sx = MARGIN + mainW + 14;
-    const sw = stubW - 28;
-    doc.fillColor(COLORS.muted).font('Helvetica-Bold').fontSize(7).text('CABIN', sx, top + 22, { width: sw, characterSpacing: 1.2 });
-    doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(11).text(cabin, sx, top + 33, { width: sw });
-    doc.fillColor(COLORS.muted).font('Helvetica-Bold').fontSize(7).text('ROUTE', sx, top + 62, { width: sw, characterSpacing: 1.2 });
-    doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(11).text(`${leg.from} - ${leg.to}`, sx, top + 73, { width: sw });
-    doc.fillColor(COLORS.muted).font('Helvetica-Bold').fontSize(7).text('FLIGHT', sx, top + 100, { width: sw, characterSpacing: 1.2 });
-    doc.fillColor(COLORS.ink).font('Helvetica-Bold').fontSize(11).text(leg.flightNumber, sx, top + 111, { width: sw });
+    // Stub: scannable QR code for this flight (FLT-23)
+    const tile = 108;
+    const tx = MARGIN + mainW + (stubW - tile) / 2;
+    const ty = top + 14;
+    doc.roundedRect(tx, ty, tile, tile, 6).lineWidth(0.5).fillAndStroke('#ffffff', COLORS.line);
+    this.drawQr(doc, qrText, tx + 8, ty + 8, tile - 16);
+    doc
+      .fillColor(COLORS.muted)
+      .font('Helvetica-Bold')
+      .fontSize(7)
+      .text('SCAN AT CHECK-IN', MARGIN + mainW, ty + tile + 7, { width: stubW, align: 'center', characterSpacing: 1.2 });
 
     return top + h;
   }
