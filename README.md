@@ -4,16 +4,22 @@ Software Project I, Winter 2026 (German International University)
 
 Stack: NestJS (backend), Next.js (frontend), MongoDB Atlas (database).
 
-## Live deployment (Milestone 2)
+## Live demo
 
-| Part | URL |
-|---|---|
-| Frontend (Vercel) | https://tripelle.vercel.app |
-| Backend API (Render) | https://travel-platform-api-3kpq.onrender.com/api |
+- **Frontend:** https://tripelle.vercel.app/
+- **Backend API:** https://travel-platform-api-3kpq.onrender.com/
+- **Swagger UI:** https://travel-platform-api-3kpq.onrender.com/api/docs
 
-- Deployed from the `release/m2-final` branch.
-- The backend runs on Render's free plan, so the first request after a period of inactivity can take up to a minute while it wakes up.
-- Payments use Stripe **test mode** only. Use card `4242 4242 4242 4242`, any future date and any CVC.
+The backend runs on Render's free plan and may take up to a minute to wake up
+after a period of inactivity.
+
+Demo traveler account: `demo@voyara.com` / `Demo1234`
+
+Demo data can be added again (add-only, never deletes) with:
+
+```bash
+cd backend && node scripts/seed-demo.mjs
+```
 
 ## Repository structure
 
