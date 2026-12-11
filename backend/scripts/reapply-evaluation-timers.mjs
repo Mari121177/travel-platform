@@ -58,7 +58,29 @@ try {
   if (f5) {
     const cabin = await col('cabins').findOne({ flight: f5._id, cabinClass: 'Economy' });
     const existing = await col('flight_bookings').findOne({ evalKey: 'booking:HOLD-F5' });
-    if (!existing) {
+    let needFreshHold = true;
+    if (existing) {
+      const stillHeld =
+        existing.status === 'PendingPayment' &&
+        existing.holdExpiresAt &&
+        new Date(existing.holdExpiresAt).getTime() > Date.now();
+      if (stillHeld) {
+        // Refresh the 10-minute window; the seat is already held.
+        await col('flight_bookings').updateOne(
+          { _id: existing._id },
+          { $set: { holdExpiresAt: new Date(Date.now() + 10 * 60 * 1000), updatedAt: new Date() } },
+        );
+        needFreshHold = false;
+      } else {
+        // The previous hold is expired or gone; make sure its seat is released,
+        // then remove it so a fresh hold can be created.
+        if (existing.status === 'PendingPayment' && cabin && cabin.heldSeats > 0) {
+          await col('cabins').updateOne({ _id: cabin._id }, { $inc: { heldSeats: -1 } });
+        }
+        await col('flight_bookings').deleteOne({ _id: existing._id });
+      }
+    }
+    if (needFreshHold) {
       await col('flight_bookings').insertOne({
         userId: u2._id,
         flightId: f5._id,
