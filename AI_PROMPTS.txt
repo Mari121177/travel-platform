@@ -1590,3 +1590,14 @@ Moderator flight details page showed 'Flight not found' and the moderator flight
 How the output was used:
 Traced it to the airline filter in airline-flights.service.ts and changed it to match on an ObjectId.
 ================================================
+================================================
+Date: 2026-12-11
+Student: Ghada Haitham
+Tool: Claude
+Related Requirement: ACC-17 (admin bookings list)
+Category: Bug fix
+Prompt: A tester reported that the USER column in Admin > Bookings shows raw ids instead of the user's name or email. I asked how to fix it. 
+Claude checked the code, found the admin list returns only userId, and proposed looking up the page's users in AdminBookingsService after the flight/hotel lists are merged, 
+plus showing name and email in the table with the id as a fallback.
+How the output was used: I applied the edits in admin-bookings.service.ts (inject the User model, one lookup per page, add userName and userEmail to each row) 
+and in BookingsClient.tsx (name over email in the USER cell, id as a fallback). I ran npx tsc --noEmit in backend and frontend, and both passed.

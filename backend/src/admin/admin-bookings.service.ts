@@ -1,3 +1,6 @@
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { User, UserDocument } from '../users/schemas/user.schema';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { AdminFlightBookingFilter } from '../flight-bookings/ports/admin-flight-bookings.types';
 import { FlightBookingsService } from '../flight-bookings/flight-bookings.service';
@@ -15,6 +18,7 @@ export class AdminBookingsService {
   constructor(
     private readonly hotelBookings: HotelBookingsService,
     private readonly flightBookings: FlightBookingsService,
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
   ) {}
 
   // ACC-17: flight + hotel bookings in one list, filterable by type, status
@@ -69,8 +73,30 @@ export class AdminBookingsService {
     const total = hotelPage.total + flightPage.total;
     const start = (page - 1) * PAGE_SIZE;
 
+    // show the user's name and email instead of a bare id
+    const pageRows = merged.slice(start, start + PAGE_SIZE);
+    const userIds = [...new Set(pageRows.map((r) => r.userId))].filter((id) =>
+      Types.ObjectId.isValid(id),
+    );
+    const users = userIds.length
+      ? await this.userModel
+          .find({ _id: { $in: userIds } })
+          .select('name email')
+          .lean()
+          .exec()
+      : [];
+    const byId = new Map(users.map((u) => [String(u._id), u]));
+    const data = pageRows.map((row) => {
+      const user = byId.get(row.userId);
+      return {
+        ...row,
+        userName: user?.name ?? null,
+        userEmail: user?.email ?? null,
+      };
+    });
+
     return {
-      data: merged.slice(start, start + PAGE_SIZE),
+      data,
       total,
       page,
       limit: PAGE_SIZE,
