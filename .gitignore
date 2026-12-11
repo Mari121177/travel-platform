@@ -6,3 +6,5 @@ dist/
 *.tsbuildinfo
 # Uploaded images (GEN-08) are stored on the server and never committed
 /backend/uploads/
+# Local database backups before destructive cleanup
+/backend/backups/

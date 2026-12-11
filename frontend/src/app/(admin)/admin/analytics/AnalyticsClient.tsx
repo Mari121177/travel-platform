@@ -18,6 +18,8 @@ interface ProviderAnalytics {
   providerId: string;
   providerName: string;
   bookings: number;
+  upcomingBookings: number;
+  completedBookings: number;
   revenue: number;
 }
 
@@ -25,7 +27,12 @@ interface AnalyticsResponse {
   from: string;
   to: string;
   providers: ProviderAnalytics[];
-  totals: { bookings: number; revenue: number };
+  totals: {
+    bookings: number;
+    upcomingBookings: number;
+    completedBookings: number;
+    revenue: number;
+  };
 }
 
 interface Range {
@@ -192,6 +199,10 @@ export function AnalyticsClient() {
               <p className="mt-1 text-3xl font-bold text-ink">
                 {totals?.bookings ?? 0}
               </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {totals?.upcomingBookings ?? 0} upcoming ·{" "}
+                {totals?.completedBookings ?? 0} completed
+              </p>
             </div>
             <div className="card-surface p-5">
               <p className="text-sm text-slate-500">Revenue</p>
@@ -214,8 +225,8 @@ export function AnalyticsClient() {
                   Bookings and revenue per provider
                 </h2>
                 <p className="text-sm text-slate-500">
-                  Highest revenue first. Only providers with confirmed bookings in
-                  this period are listed.
+                  Highest revenue first. Confirmed bookings include completed
+                  stays and flights.
                 </p>
               </div>
               {loading && (
@@ -237,7 +248,7 @@ export function AnalyticsClient() {
                 <THead>
                   <Tr>
                     <Th>Provider</Th>
-                    <Th>Bookings</Th>
+                    <Th>Bookings (upcoming / completed)</Th>
                     <Th>Revenue</Th>
                     <Th>Share of revenue</Th>
                   </Tr>
@@ -258,7 +269,13 @@ export function AnalyticsClient() {
                             {provider.type === "hotel" ? "Hotel" : "Airline"}
                           </Badge>
                         </Td>
-                        <Td>{provider.bookings}</Td>
+                        <Td>
+                          {provider.bookings}
+                          <span className="ml-1 text-xs text-slate-500">
+                            ({provider.upcomingBookings} /{" "}
+                            {provider.completedBookings})
+                          </span>
+                        </Td>
                         <Td className="whitespace-nowrap">
                           {formatCurrency(provider.revenue)}
                         </Td>
