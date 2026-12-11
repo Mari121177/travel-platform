@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { getErrorMessages } from "@/lib/api/errors";
 import { formatCurrency } from "@/lib/utils";
-import { getFlightSummary, holdFlightSeats } from "../_lib/api";
+import { getFlightSummary, getFlightTimes, holdFlightSeats } from "../_lib/api";
 import type {
   FlightBookingSummary,
   PassengerInput,
@@ -45,12 +45,48 @@ const emptyPassenger = (): PassengerForm => ({
   bags: [],
 });
 
-function validate(p: PassengerForm): string | null {
+function parseDate(s: string): { y: number; m: number; d: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  // 2026-02-31 rolls over to March, so it does not round-trip and is rejected.
+  if (
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== m - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return { y, m, d };
+}
+
+function ageOn(dob: string, on: string): number {
+  const a = parseDate(dob)!;
+  const b = parseDate(on)!;
+  let age = b.y - a.y;
+  if (b.m < a.m || (b.m === a.m && b.d < a.d)) age -= 1;
+  return age;
+}
+
+function validate(p: PassengerForm, travelDates: string[]): string | null {
   if (!p.fullName.trim()) return "Full name is required.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.dateOfBirth))
-    return "Date of birth is required.";
-  if (new Date(p.dateOfBirth).getTime() > Date.now())
+  if (!p.dateOfBirth) return "Date of birth is required.";
+  if (!parseDate(p.dateOfBirth)) return "Enter a real date of birth.";
+  if (p.dateOfBirth > new Date().toISOString().slice(0, 10))
     return "Date of birth cannot be in the future.";
+  for (const date of travelDates) {
+    const age = ageOn(p.dateOfBirth, date);
+    if (age < 0) return "Date of birth must be before the travel date.";
+    if (p.type === "infant" && age >= 2)
+      return "Infants must be under 2 on the travel date.";
+    if (p.type === "child" && (age < 2 || age >= 12))
+      return "Children must be 2-11 on the travel date.";
+    if (p.type === "adult" && age < 12)
+      return "Adults must be 12 or older on the travel date.";
+  }
   if (!/^[A-Za-z0-9]{5,20}$/.test(p.passportNumber))
     return "Passport/ID must be 5-20 letters or digits.";
   for (const w of p.bags) {
@@ -103,8 +139,21 @@ export function NewBookingClient({
     );
   }
 
-  function buildPayload() {
-    const errs = passengers.map(validate);
+  // Airport-local departure dates (GEN-06): outbound, plus return for round trips.
+  async function travelDates(): Promise<string[]> {
+    const ids = [flightId, returnFlightId].filter((x): x is string => !!x);
+    try {
+      const flights = await Promise.all(ids.map((id) => getFlightTimes(id)));
+      return flights.map((f) => f.departureLocal.slice(0, 10));
+    } catch {
+      // If the flight cannot be loaded, fall back to today. The backend still validates.
+      return [new Date().toISOString().slice(0, 10)];
+    }
+  }
+
+  async function buildPayload() {
+    const dates = await travelDates();
+    const errs = passengers.map((p) => validate(p, dates));
     setFieldErrors(errs);
     if (errs.some(Boolean)) return null;
     return {
@@ -116,11 +165,11 @@ export function NewBookingClient({
   }
 
   async function onSummary() {
-    const payload = buildPayload();
-    if (!payload) return;
     setBusy(true);
     setErrors(null);
     try {
+      const payload = await buildPayload();
+      if (!payload) return;
       setSummary(await getFlightSummary(payload));
     } catch (e) {
       setErrors(getErrorMessages(e));
@@ -130,11 +179,14 @@ export function NewBookingClient({
   }
 
   async function onReserve() {
-    const payload = buildPayload();
-    if (!payload) return;
     setBusy(true);
     setErrors(null);
     try {
+      const payload = await buildPayload();
+      if (!payload) {
+        setBusy(false);
+        return;
+      }
       const booking = await holdFlightSeats(payload);
       router.push(`/checkout/flight/${booking.bookingId}`);
     } catch (e) {
