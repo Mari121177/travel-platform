@@ -295,6 +295,27 @@ export class ItinerariesService {
     await this.imageCleanup.deleteUnusedFiles(urls);
   }
 
+  // ITN-28: readable names for the PDF export.
+  async countryNameMap(codes: string[]): Promise<Map<string, string>> {
+    if (!codes.length) return new Map();
+    const rows = await this.countryModel
+      .find({ code: { $in: codes } })
+      .select('code name')
+      .lean()
+      .exec();
+    return new Map(rows.map((row) => [row.code, row.name] as const));
+  }
+
+  async cityNameMap(ids: string[]): Promise<Map<string, string>> {
+    if (!ids.length) return new Map();
+    const rows = await this.cityModel
+      .find({ cityId: { $in: ids } })
+      .select('cityId name')
+      .lean()
+      .exec();
+    return new Map(rows.map((row) => [row.cityId, row.name] as const));
+  }
+
   private async assertCountriesExist(codes: string[]) {
     const found = await this.countryModel.countDocuments({
       code: { $in: codes },

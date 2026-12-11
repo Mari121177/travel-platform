@@ -18,6 +18,7 @@ import { HotelsSection } from "./_components/HotelsSection";
 import { downloadFile } from "../_lib/download";
 import { formatDate } from "../_lib/types";
 import { useCountries } from "../_lib/useCountries";
+import { useCities } from "../_lib/useCities";
 import {
   formatMoney,
   humanize,
@@ -42,9 +43,14 @@ export default function ItineraryDetailPage() {
   const [exportError, setExportError] = useState<string | null>(null);
 
   const { countries } = useCountries();
+  const { cities } = useCities();
   const countryNames = useMemo(
     () => new Map(countries.map((c) => [c.code, c.name])),
     [countries],
+  );
+  const cityNames = useMemo(
+    () => new Map(cities.map((c) => [c.cityId, c.name])),
+    [cities],
   );
 
   const loadItinerary = useCallback(async () => {
@@ -461,8 +467,13 @@ export default function ItineraryDetailPage() {
                             >
                               <span className="text-slate-600">
                                 {humanize(cost.mode)}:{" "}
-                                {cost.fromCityName ?? cost.fromCityId} →{" "}
-                                {cost.toCityName ?? cost.toCityId}
+                                {cost.fromCityName ??
+                                  cityNames.get(cost.fromCityId ?? "") ??
+                                  cost.fromCityId}{" "}
+                                →{" "}
+                                {cost.toCityName ??
+                                  cityNames.get(cost.toCityId ?? "") ??
+                                  cost.toCityId}
                               </span>
                               <span className="font-medium text-ink">
                                 {formatMoney(cost.amount, cost.currency)}

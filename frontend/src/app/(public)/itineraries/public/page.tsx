@@ -37,6 +37,7 @@ export default function PublicItinerariesPage() {
   const [data, setData] = useState<Paged<Itinerary> | null>(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[] | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const loadSeq = useRef(0);
 
@@ -73,12 +74,20 @@ export default function PublicItinerariesPage() {
   }
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    const min = form.minDays === "" ? undefined : Number(form.minDays);
+    const max = form.maxDays === "" ? undefined : Number(form.maxDays);
+    if (min !== undefined && max !== undefined && min > max) {
+      setFormError("Minimum days cannot be greater than maximum days.");
+      return;
+    }
+    setFormError(null);
     setPage(1);
     setApplied(form);
   }
   function reset() {
     setForm(EMPTY);
     setApplied(EMPTY);
+    setFormError(null);
     setPage(1);
   }
 
@@ -144,11 +153,16 @@ export default function PublicItinerariesPage() {
           onChange={(e) => set("maxDays", e.target.value)}
           aria-label="Maximum days"
         />
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-6">
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-6">
           <Button type="submit">Search</Button>
           <Button type="button" variant="outline" onClick={reset}>
             Reset
           </Button>
+          {formError && (
+            <p role="alert" className="text-sm text-red-700">
+              {formError}
+            </p>
+          )}
         </div>
       </form>
 
@@ -191,7 +205,8 @@ export default function PublicItinerariesPage() {
                           .join(", ")}
                       </p>
                       <p className="text-sm text-slate-500">
-                        {it.dayCount ?? it.days?.length ?? 0} days · Starts{" "}
+                        {it.dayCount ?? it.days?.length ?? 0}{" "}
+                        {(it.dayCount ?? it.days?.length ?? 0) === 1 ? "day" : "days"} · Starts{" "}
                         {formatDate(it.startDate)}
                       </p>
                       <Link

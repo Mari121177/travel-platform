@@ -15,6 +15,7 @@ import { buttonClasses } from "@/lib/ui";
 import { getCities, getCountries, getHotel, type CancellationTier, type Hotel } from "../_lib/api";
 import { HotelReviews } from "./HotelReviews";
 import { RoomPicker } from "./RoomPicker";
+import { FavouriteButton } from "@/components/favourites/FavouriteButton";
 
 // "7 days before → 100%" in plain words, highest threshold first
 function tierText(tiers: CancellationTier[]): string[] {
@@ -121,7 +122,7 @@ export function HotelDetailsClient() {
             {place && ` · ${place}`}
           </p>
         </div>
-        <div className="text-sm sm:text-right">
+        <div className="flex flex-col items-start gap-3 text-sm sm:items-end sm:text-right">
           {hotel.ratingCount > 0 ? (
             <>
               <p className="text-2xl font-bold text-ink">
@@ -135,6 +136,7 @@ export function HotelDetailsClient() {
           ) : (
             <p className="text-slate-500">No ratings yet</p>
           )}
+          <FavouriteButton type="hotel" targetId={id} />
         </div>
       </header>
 

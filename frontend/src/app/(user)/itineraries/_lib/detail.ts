@@ -51,6 +51,7 @@ export interface DayDetail extends ItineraryDay {
 }
 
 export interface ItineraryDetail extends Itinerary {
+  ownerId?: string;
   days?: DayDetail[];
   cityGroups?: CityGroup[];
   clonedFrom?: {
