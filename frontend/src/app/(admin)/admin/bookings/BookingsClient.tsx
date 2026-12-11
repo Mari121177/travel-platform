@@ -196,7 +196,9 @@ export function BookingsClient() {
         description="All flight and hotel bookings, newest first. Filter by type, status, booking date and travel date."
         actions={
           <Badge variant="neutral">
-            {data ? `${data.total} bookings` : "Loading…"}
+            {data
+              ? `${data.total} ${data.total === 1 ? "booking" : "bookings"}`
+              : "Loading…"}
           </Badge>
         }
       />
@@ -242,14 +244,14 @@ export function BookingsClient() {
         <div className="hidden lg:block" />
         <Input
           label="Travel from"
-          hint="Flights: departure date (UTC)"
+          hint="Flights: matched on the UTC departure date, so it can differ from the local time in the table"
           type="date"
           value={draft.travelFrom}
           onChange={(event) => setField("travelFrom", event.target.value)}
         />
         <Input
           label="Travel to"
-          hint="Flights: departure date (UTC)"
+          hint="Flights: matched on the UTC departure date, so it can differ from the local time in the table"
           type="date"
           value={draft.travelTo}
           onChange={(event) => setField("travelTo", event.target.value)}

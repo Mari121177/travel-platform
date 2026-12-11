@@ -204,7 +204,12 @@ export function FlightsClient() {
             {state.data.outbound.data.length === 0 ? (
               <EmptyState
                 title="No flights found"
-                description={state.data.message ?? "Try other dates or airports."}
+                description={
+                  state.data.message &&
+                  state.data.message.trim().toLowerCase() !== "no flights found"
+                    ? state.data.message
+                    : "Try other dates, nearby airports, or clear the price filters."
+                }
               />
             ) : (
               state.data.outbound.data.map((f) => (

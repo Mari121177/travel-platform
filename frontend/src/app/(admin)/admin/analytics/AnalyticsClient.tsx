@@ -46,6 +46,13 @@ const PRESETS = [
   { label: "Last 90 days", days: 90 },
 ];
 
+const UTC_DATE: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+};
+
 function dateString(daysAgo: number): string {
   const date = new Date();
   date.setDate(date.getDate() - daysAgo);
@@ -129,7 +136,7 @@ export function AnalyticsClient() {
         actions={
           data ? (
             <Badge variant="neutral">
-              {formatDate(data.from)} – {formatDate(data.to)}
+              {formatDate(data.from, UTC_DATE)} – {formatDate(data.to, UTC_DATE)}
             </Badge>
           ) : (
             <Badge variant="neutral">Loading…</Badge>
@@ -172,7 +179,16 @@ export function AnalyticsClient() {
               key={preset.days}
               type="button"
               size="sm"
-              variant="ghost"
+              variant={
+                applied.from === dateString(preset.days) &&
+                applied.to === dateString(0)
+                  ? "primary"
+                  : "ghost"
+              }
+              aria-pressed={
+                applied.from === dateString(preset.days) &&
+                applied.to === dateString(0)
+              }
               onClick={() => applyPreset(preset.days)}
             >
               {preset.label}

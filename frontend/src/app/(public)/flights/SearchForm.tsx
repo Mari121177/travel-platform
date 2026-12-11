@@ -139,13 +139,19 @@ function setCountClean(key: "children" | "infants", value: string) {
           <AirportPicker
             label="From"
             value={values.origin}
-            onChange={(code) => set("origin", code)}
+            onChange={(code) => {
+              set("origin", code);
+              if (code) setErrors((prev) => ({ ...prev, origin: "" }));
+            }}
             error={errors.origin}
           />
           <AirportPicker
             label="To"
             value={values.destination}
-            onChange={(code) => set("destination", code)}
+            onChange={(code) => {
+              set("destination", code);
+              if (code) setErrors((prev) => ({ ...prev, destination: "" }));
+            }}
             error={errors.destination}
           />
         </div>
