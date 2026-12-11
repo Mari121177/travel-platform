@@ -427,7 +427,7 @@ async function main() {
   let demo = await db.collection('users').findOne({ email: 'demo@voyara.com' });
   if (!demo) {
     const doc = {
-      name: 'Voyara Explorer',
+      name: 'Tripelle Explorer',
       email: 'demo@voyara.com',
       passwordHash: bcrypt.hashSync('Demo1234', 10),
       role: 'user',
@@ -563,7 +563,7 @@ async function main() {
   let airline = await db.collection('airlines').findOne({ code: 'VY' });
   if (!airline) {
     const doc = {
-      name: 'Voyara Air',
+      name: 'Tripelle Air',
       code: 'VY',
       isActive: true,
       extraBagPrice: 45,
@@ -580,7 +580,7 @@ async function main() {
     };
     const result = await db.collection('airlines').insertOne(doc);
     airline = { ...doc, _id: result.insertedId };
-    console.log('Created airline Voyara Air (VY)');
+    console.log('Created airline Tripelle Air (VY)');
   }
 
   for (const def of FLIGHTS) {

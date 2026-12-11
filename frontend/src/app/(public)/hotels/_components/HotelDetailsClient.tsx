@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { FullPageSpinner } from "@/components/ui/Spinner";
-import { FavouriteButton } from "@/components/favourites/FavouriteButton";
 import { ArrowLeft, Building, Clock } from "@/components/ui/icons";
 import { assetUrl } from "@/lib/api/client";
 import { ApiError, getErrorMessages } from "@/lib/api/errors";
@@ -16,6 +15,7 @@ import { buttonClasses } from "@/lib/ui";
 import { getCities, getCountries, getHotel, type CancellationTier, type Hotel } from "../_lib/api";
 import { HotelReviews } from "./HotelReviews";
 import { RoomPicker } from "./RoomPicker";
+import { FavouriteButton } from "@/components/favourites/FavouriteButton";
 
 // "7 days before → 100%" in plain words, highest threshold first
 function tierText(tiers: CancellationTier[]): string[] {
@@ -122,24 +122,21 @@ export function HotelDetailsClient() {
             {place && ` · ${place}`}
           </p>
         </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
-          <div className="text-sm sm:text-right">
-            {hotel.ratingCount > 0 ? (
-              <>
-                <p className="text-2xl font-bold text-ink">
-                  {hotel.ratingAvg.toFixed(1)}
-                  <span className="text-base font-normal text-slate-500"> / 5</span>
-                </p>
-                <p className="text-slate-500">
-                  {hotel.ratingCount} {hotel.ratingCount === 1 ? "rating" : "ratings"}
-                </p>
-              </>
-            ) : (
-              <p className="text-slate-500">No ratings yet</p>
-            )}
-          </div>
-          {/* BON-02: save this hotel to favourites */}
-          <FavouriteButton type="hotel" targetId={hotel._id} />
+        <div className="flex flex-col items-start gap-3 text-sm sm:items-end sm:text-right">
+          {hotel.ratingCount > 0 ? (
+            <>
+              <p className="text-2xl font-bold text-ink">
+                {hotel.ratingAvg.toFixed(1)}
+                <span className="text-base font-normal text-slate-500"> / 5</span>
+              </p>
+              <p className="text-slate-500">
+                {hotel.ratingCount} {hotel.ratingCount === 1 ? "rating" : "ratings"}
+              </p>
+            </>
+          ) : (
+            <p className="text-slate-500">No ratings yet</p>
+          )}
+          <FavouriteButton type="hotel" targetId={id} />
         </div>
       </header>
 

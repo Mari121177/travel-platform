@@ -11,6 +11,7 @@ import {
   type FormEvent,
 } from "react";
 import { api } from "@/lib/api/client";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import {
   ApiError,
   getErrorMessage,
@@ -35,6 +36,7 @@ const MAX_DAYS = 60;
 
 export default function EditItineraryPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
 
   const [itinerary, setItinerary] = useState<ItineraryDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,6 +64,15 @@ export default function EditItineraryPage() {
     try {
       const data = await api.get<ItineraryDetail>(`/itineraries/${id}`);
       if (seq !== loadSeq.current) return; // a newer request superseded this one
+      const authUser = user as { id?: string; _id?: string } | null;
+      const currentId = authUser?.id ?? authUser?._id;
+      if (data.ownerId && currentId && String(data.ownerId) !== String(currentId)) {
+        hasData.current = false;
+        setItinerary(null);
+        setErrors(["You can only edit your own itineraries."]);
+        setRefreshError(null);
+        return;
+      }
       hasData.current = true;
       setItinerary(data);
       setErrors(null);
@@ -78,7 +89,7 @@ export default function EditItineraryPage() {
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
-  }, [id]);
+  }, [id, user]);
 
   useEffect(() => {
     void load();

@@ -340,9 +340,10 @@ function CancellationPolicyForm({
                   .sort((a, b) => b.daysBeforeDeparture - a.daysBeforeDeparture)
                   .map((tier) => (
                     <li key={tier.daysBeforeDeparture}>
+                      Cancel{" "}
                       {tier.daysBeforeDeparture === 0
-                        ? "Cancelling closer than the next tier"
-                        : `${tier.daysBeforeDeparture} or more days before departure`}
+                        ? "up to the day of departure"
+                        : `${tier.daysBeforeDeparture}+ ${tier.daysBeforeDeparture === 1 ? "day" : "days"} before departure`}
                       : {tier.refundPercent}% refund
                     </li>
                   ))}

@@ -63,6 +63,13 @@ export default function PublicItineraryDetailPage() {
     () => new Map(countries.map((c) => [c.code, c.name])),
     [countries],
   );
+  const [cityNames, setCityNames] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    api
+      .get<{ data: { cityId: string; name: string }[] }>("/reference/cities")
+      .then((res) => setCityNames(new Map(res.data.map((c) => [c.cityId, c.name]))))
+      .catch(() => undefined);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -295,8 +302,13 @@ export default function PublicItineraryDetailPage() {
                           >
                             <span className="text-slate-600">
                               {humanize(cost.mode)}:{" "}
-                              {cost.fromCityName ?? cost.fromCityId} →{" "}
-                              {cost.toCityName ?? cost.toCityId}
+                              {cost.fromCityName ??
+                                cityNames.get(cost.fromCityId ?? "") ??
+                                cost.fromCityId}{" "}
+                              →{" "}
+                              {cost.toCityName ??
+                                cityNames.get(cost.toCityId ?? "") ??
+                                cost.toCityId}
                             </span>
                             <span className="font-medium text-ink">
                               {formatMoney(cost.amount, cost.currency)}

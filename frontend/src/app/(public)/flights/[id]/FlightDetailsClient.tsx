@@ -319,11 +319,21 @@ export function FlightDetailsClient() {
             <ul className="mt-2 space-y-1 text-sm text-slate-700">
               {tiers.map((t) => (
                 <li key={t.daysBeforeDeparture}>
-                  {t.daysBeforeDeparture}+ days before departure:{" "}
+                  Cancel{" "}
+                  {t.daysBeforeDeparture === 0
+                    ? "up to the day of departure"
+                    : `${t.daysBeforeDeparture}+ ${t.daysBeforeDeparture === 1 ? "day" : "days"} before departure`}
+                  :{" "}
                   <span className="font-semibold">{t.refundPercent}% refund</span>
                 </li>
               ))}
             </ul>
+          )}
+          {tiers.length > 0 && (
+            <p className="mt-2 text-xs text-slate-500">
+              Cancelling later than that gives no refund. Refunds go back to the
+              card you paid with.
+            </p>
           )}
         </Card>
       </div>

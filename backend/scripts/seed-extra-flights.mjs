@@ -1,5 +1,5 @@
 /**
- * Adds extra demo flights under Voyara Air so public search looks busy.
+ * Adds extra demo flights under Tripelle Air so public search looks busy.
  * Add-only: never touches the Seed List flights (Horus/Skyline/Atlas) or any
  * existing bookings. Dates/routes are chosen to avoid the Seed List dates.
  *
@@ -45,7 +45,7 @@ const ROUTES = [
 
 try {
   const airline = await db.collection('airlines').findOne({ code: 'VY' });
-  if (!airline) throw new Error('Voyara Air (VY) not found');
+  if (!airline) throw new Error('Tripelle Air (VY) not found');
 
   const duration = { 'CAI-DXB': 240, 'DXB-CAI': 240, 'CAI-CDG': 300, 'CDG-CAI': 300, 'CAI-LHR': 300, 'LHR-CAI': 300, 'CAI-LXR': 60, 'LXR-CAI': 60 };
   let flights = 0;
@@ -106,7 +106,7 @@ try {
       }
     }
   }
-  console.log(`Added ${flights} demo flights and ${cabins} cabins under Voyara Air.`);
+  console.log(`Added ${flights} demo flights and ${cabins} cabins under Tripelle Air.`);
 } finally {
   await client.close();
 }
