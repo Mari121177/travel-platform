@@ -7,6 +7,7 @@ import { ApiError, getErrorMessage } from "@/lib/api/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { buttonClasses } from "@/lib/ui";
 import { Button } from "@/components/ui/Button";
+import { Heart } from "@/components/ui/icons";
 
 type FavType = "hotel" | "itinerary";
 
@@ -60,6 +61,7 @@ export function FavouriteButton({
   if (status === "guest") {
     return (
       <Link href="/login" className={buttonClasses("outline", "md")}>
+        <Heart className="h-4 w-4" />
         Log in to save
       </Link>
     );
@@ -95,8 +97,14 @@ export function FavouriteButton({
         disabled={checking}
         onClick={() => void toggle()}
         aria-pressed={saved}
+        aria-label={saved ? "Remove from favourites" : "Save to favourites"}
       >
-        {saved ? "★ Saved" : "☆ Save to favourites"}
+        {/* Filled heart = saved */}
+        <Heart
+          className="h-4 w-4"
+          fill={saved ? "currentColor" : "none"}
+        />
+        {saved ? "Saved" : "Save"}
       </Button>
       {error && (
         <p role="alert" className="text-xs text-red-700">
