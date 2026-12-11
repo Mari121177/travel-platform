@@ -28,6 +28,14 @@ import type { CancelPreview, FlightBookingView } from "../_lib/types";
 import { FlightStatusBadge } from "./FlightStatusBadge";
 import { HoldCountdown } from "./HoldCountdown";
 
+/** Whole days left before departure, rounded down like the backend (FLT-09). */
+function daysBeforeDeparture(departure: string): number {
+  return Math.max(
+    0,
+    Math.floor((new Date(departure).getTime() - Date.now()) / 86_400_000),
+  );
+}
+
 export function BookingDetailsClient({ id }: { id: string }) {
   const [booking, setBooking] = useState<FlightBookingView | null>(null);
   const [errors, setErrors] = useState<string[] | null>(null);
@@ -324,6 +332,12 @@ export function BookingDetailsClient({ id }: { id: string }) {
         {preview && (
           <div className="space-y-1 text-sm">
             <p>Total paid: {formatCurrency(preview.totalPrice)}</p>
+            {booking.departureTime && (
+              <p>
+                Departure is in {daysBeforeDeparture(booking.departureTime)}{" "}
+                full {daysBeforeDeparture(booking.departureTime) === 1 ? "day" : "days"}.
+              </p>
+            )}
             <p>Refund percentage: {preview.refundPercent}%</p>
             <p className="font-bold text-ink">
               Refund amount: {formatCurrency(preview.refundAmount)}
