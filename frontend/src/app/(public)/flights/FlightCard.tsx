@@ -1,8 +1,9 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { formatDuration, localDate, localTime } from "./format";
 import type { FlightResult } from "./types";
 
@@ -13,38 +14,72 @@ export interface FlightSelection {
   onSelect: () => void;
 }
 
-export function FlightCard({
+// Small airliner seen from above, flying right (decorative)
+function JetIcon() {
+  return (
+    <svg viewBox="-40 -40 80 80" aria-hidden="true" className="h-3.5 w-5 fill-brand-600">
+      <path d="M32 0 C32 -3 28 -4 24 -4 L-26 -3.5 C-31 -3 -34 -1.2 -35 0 C-34 1.2 -31 3 -26 3.5 L24 4 C28 4 32 3 32 0Z" />
+      <polygon points="6,-3 -8,-30 -14,-30 -6,-3" />
+      <polygon points="6,3 -8,30 -14,30 -6,3" />
+      <polygon points="-22,-2 -29,-12 -33,-12 -29,-2" />
+      <polygon points="-22,2 -29,12 -33,12 -29,2" />
+    </svg>
+  );
+}
+
+// "Boarding pass" layout: flight details on the left, a dashed tear line,
+// and a stub on the right (below on phones) holding the price and actions
+function Ticket({
   flight,
-  selection,
+  selected,
+  stubActions,
 }: {
   flight: FlightResult;
-  selection?: FlightSelection;
+  selected?: boolean;
+  stubActions: ReactNode;
 }) {
-  const summary = (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-2">
-        <p className="text-sm text-slate-500">
-          {flight.airline.name} · {flight.flightNumber}
-        </p>
-        <div className="flex items-center gap-3 text-ink">
+  return (
+    <Card
+      className={cn(
+        "grid overflow-hidden transition duration-200 sm:grid-cols-[minmax(0,1fr)_11rem]",
+        selected ? "border-brand-700 ring-1 ring-brand-700" : "hover:-translate-y-0.5 hover:border-brand-300",
+      )}
+    >
+      <div className="min-w-0 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="truncate text-sm font-semibold text-ink">
+            {flight.airline.name} · {flight.flightNumber}
+          </p>
+          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.14em] text-accent-500">
+            Boarding pass
+          </p>
+        </div>
+
+        <div className="mt-3 flex items-center gap-3 text-ink">
           <div>
-            <p className="text-xl font-bold">{localTime(flight.departureLocal)}</p>
-            <p className="text-xs text-slate-500">
-              {flight.origin.iataCode} · {localDate(flight.departureLocal)}
-            </p>
+            <p className="text-2xl font-black leading-none">{localTime(flight.departureLocal)}</p>
+            <p className="mt-1 text-xs font-black tracking-wide text-brand-700">{flight.origin.iataCode}</p>
+            <p className="text-xs text-muted">{localDate(flight.departureLocal)}</p>
           </div>
-          <div className="px-2 text-center text-xs text-slate-500">
-            <p>{formatDuration(flight.durationMinutes)}</p>
-            <p>→</p>
+
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1">
+            <p className="text-xs text-muted">{formatDuration(flight.durationMinutes)}</p>
+            <div className="relative flex w-full items-center justify-center">
+              <span aria-hidden="true" className="absolute inset-x-0 top-1/2 border-t-[1.5px] border-dashed border-brand-300" />
+              <span className="relative bg-white px-1">
+                <JetIcon />
+              </span>
+            </div>
           </div>
-          <div>
-            <p className="text-xl font-bold">{localTime(flight.arrivalLocal)}</p>
-            <p className="text-xs text-slate-500">
-              {flight.destination.iataCode} · {localDate(flight.arrivalLocal)}
-            </p>
+
+          <div className="text-right">
+            <p className="text-2xl font-black leading-none">{localTime(flight.arrivalLocal)}</p>
+            <p className="mt-1 text-xs font-black tracking-wide text-brand-700">{flight.destination.iataCode}</p>
+            <p className="text-xs text-muted">{localDate(flight.arrivalLocal)}</p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
           {flight.cabins.map((c) => (
             <Badge key={c.cabin} variant="brand">
               {c.cabin} · {c.seatsAvailable} left
@@ -52,49 +87,66 @@ export function FlightCard({
           ))}
         </div>
       </div>
-      <div className="sm:text-right">
-        <p className="text-2xl font-bold text-brand-700">
-          {formatCurrency(flight.price)}
-        </p>
-        <p className="text-xs text-slate-500">per traveller</p>
-      </div>
-    </div>
-  );
 
+      {/* tear-off stub */}
+      <div className="flex flex-col items-center justify-center gap-2 border-t-2 border-dashed border-brand-200 bg-brand-50/60 p-5 text-center sm:border-l-2 sm:border-t-0">
+        <div>
+          <p className="text-2xl font-black text-ink">{formatCurrency(flight.price)}</p>
+          <p className="text-xs text-muted">per traveller</p>
+        </div>
+        {stubActions}
+      </div>
+    </Card>
+  );
+}
+
+export function FlightCard({
+  flight,
+  selection,
+}: {
+  flight: FlightResult;
+  selection?: FlightSelection;
+}) {
   // One-way: the whole card opens the flight details
   if (!selection) {
     return (
       <Link href={`/flights/${flight.id}`} className="block">
-        <Card className="p-5 transition hover:border-brand-300">{summary}</Card>
+        <Ticket
+          flight={flight}
+          stubActions={
+            <span className="text-sm font-semibold text-brand-700">View details →</span>
+          }
+        />
       </Link>
     );
   }
 
   // Round trip: pick this flight, or open its details
   return (
-    <Card
-      className={`p-5 ${selection.selected ? "border-brand-700 ring-1 ring-brand-700" : ""}`}
-    >
-      {summary}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <Link
-          href={`/flights/${flight.id}`}
-          className="text-sm font-medium text-brand-700 hover:underline"
-        >
-          View details
-        </Link>
-        {selection.disabledReason ? (
-          <p className="text-xs text-slate-500">{selection.disabledReason}</p>
-        ) : (
-          <Button
-            size="sm"
-            variant={selection.selected ? "primary" : "outline"}
-            onClick={selection.onSelect}
+    <Ticket
+      flight={flight}
+      selected={selection.selected}
+      stubActions={
+        <>
+          {selection.disabledReason ? (
+            <p className="text-xs text-slate-500">{selection.disabledReason}</p>
+          ) : (
+            <Button
+              size="sm"
+              variant={selection.selected ? "primary" : "outline"}
+              onClick={selection.onSelect}
+            >
+              {selection.selected ? "Selected" : "Select"}
+            </Button>
+          )}
+          <Link
+            href={`/flights/${flight.id}`}
+            className="text-sm font-medium text-brand-700 hover:underline"
           >
-            {selection.selected ? "Selected" : "Select"}
-          </Button>
-        )}
-      </div>
-    </Card>
+            View details
+          </Link>
+        </>
+      }
+    />
   );
 }
