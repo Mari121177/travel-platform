@@ -78,6 +78,24 @@ export class ReviewsController {
     return this.service.reply(id, user, dto);
   }
 
+  // The spec lists POST for replies; keep PATCH for the current frontend too.
+  @Post('reviews/:id/reply')
+  @Roles(Role.HotelModerator)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'HTL-26: hotel moderator replies to a review of their hotel' })
+  @ApiOkResponse({ description: 'The review with the moderator reply' })
+  @ApiBadRequestResponse({ description: 'Invalid reply or malformed id' })
+  @ApiUnauthorizedResponse({ description: 'Not logged in, or the session expired' })
+  @ApiForbiddenResponse({ description: 'Hotel moderators only, and only for reviews of their own hotel' })
+  @ApiNotFoundResponse({ description: 'Review not found' })
+  replyPost(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: ReplyReviewDto,
+  ) {
+    return this.service.reply(id, user, dto);
+  }
+
   @Delete('reviews/:id')
   @Roles(Role.User)
   @ApiCookieAuth()

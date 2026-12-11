@@ -474,6 +474,10 @@ export class HotelBookingsService implements OnModuleInit, OnModuleDestroy {
     if (query.status === 'Completed') {
       filter.status = BookingStatus.Confirmed;
       filter.checkOut = { $lt: today };
+    } else if (query.status === BookingStatus.Confirmed) {
+      // "Confirmed" in the UI means an upcoming stay; past stays show as Completed.
+      filter.status = BookingStatus.Confirmed;
+      filter.checkOut = { $gte: today };
     } else if (query.status) {
       filter.status = query.status;
     }

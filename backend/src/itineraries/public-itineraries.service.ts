@@ -212,7 +212,20 @@ export class PublicItinerariesService {
 
     // No viewer: amounts stay in their own currencies (conversion is for
     // the owner's own view)
-    const { ownerId, ...view } = await this.itineraries.buildView(itinerary);
+    const built = await this.itineraries.buildView(itinerary);
+    const ownerId = built.ownerId;
+    const view: Record<string, unknown> = { ...built };
+    for (const key of [
+      'ownerId',
+      'isHidden',
+      '__v',
+      'evalKey',
+      'evalSeed',
+      'createdAt',
+      'updatedAt',
+    ]) {
+      delete view[key];
+    }
     return {
       ...view,
       author: { _id: ownerId, name: author?.name ?? 'Deleted user' },

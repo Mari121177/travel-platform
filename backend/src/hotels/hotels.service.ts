@@ -508,12 +508,34 @@ export class HotelsService {
   // ===============================================================
   async getHotelDetails(hotelId: string, checkIn?: string, checkOut?: string) {
     const hotel = await this.findHotelById(hotelId);
-    if (!checkIn && !checkOut) return hotel;
+    const publicView = this.toPublicHotel(hotel);
+    if (!checkIn && !checkOut) return publicView;
     if (!checkIn || !checkOut) {
       throw new BadRequestException('Please give both a check-in and a check-out date.');
     }
     const { nights, rooms } = await this.getAvailableRooms(hotelId, checkIn, checkOut);
-    return { ...hotel.toObject(), checkIn, checkOut, nights, availableRooms: rooms };
+    return { ...publicView, checkIn, checkOut, nights, availableRooms: rooms };
+  }
+
+  // GEN-10/security: do not expose seed tags, Mongo internals or timestamps.
+  private toPublicHotel(hotel: HotelDocument) {
+    const h = hotel.toObject();
+    return {
+      _id: h._id,
+      name: h.name,
+      address: h.address,
+      cityId: h.cityId,
+      countryCode: h.countryCode,
+      description: h.description,
+      photos: h.photos,
+      starClass: h.starClass,
+      amenities: h.amenities,
+      checkInTime: h.checkInTime,
+      checkOutTime: h.checkOutTime,
+      cancellationTiers: h.cancellationTiers,
+      ratingAvg: h.ratingAvg,
+      ratingCount: h.ratingCount,
+    };
   }
 
   // ---------------------------------------------------------------

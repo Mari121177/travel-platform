@@ -111,9 +111,13 @@ export class ReviewsService {
     const data = reviews.map((review) => {
       const author = authorById.get(String(review.userId));
       return {
-        ...review,
+        _id: review._id,
+        rating: review.rating,
+        comment: review.comment,
+        reply: review.reply ?? null,
+        repliedAt: review.repliedAt ?? null,
+        createdAt: review.createdAt,
         author: {
-          _id: review.userId,
           name:
             author && author.status !== AccountStatus.Deactivated
               ? author.name

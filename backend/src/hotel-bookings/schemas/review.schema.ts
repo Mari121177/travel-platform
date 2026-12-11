@@ -29,6 +29,9 @@ export class Review {
 
   @Prop({ type: Date, default: null })
   repliedAt?: Date | null;
+
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export type ReviewDocument = HydratedDocument<Review>;
