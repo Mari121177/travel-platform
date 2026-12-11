@@ -1579,3 +1579,14 @@ How the output was used:
 Created trip.ts (readers for both responses), HotelsSection.tsx and FlightsSection.tsx, and added both sections to the detail page for the owner only. Swagger does not describe the response bodies, so the parsing is defensive and I will check it against real responses and adjust it if a field name differs. The flights section reuses Ghada's AirportPicker and FlightCard without editing her files. Lint and build pass. I copied the files into a new branch from develop and opened the PR.
 ================================================
 ================================================
+
+================================================
+Date: 2026-12-11
+Student: Malk
+Tool: Claude
+Related Requirement: FLT-03, FLT-30
+Prompt:
+Moderator flight details page showed 'Flight not found' and the moderator flight list was empty after creating a flight.
+How the output was used:
+Traced it to the airline filter in airline-flights.service.ts and changed it to match on an ObjectId.
+================================================
