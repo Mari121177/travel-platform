@@ -26,6 +26,8 @@ interface BaseBooking {
   bookingId: string;
   reference: string | null;
   userId: string;
+  userName?: string | null;
+  userEmail?: string | null;
   totalPrice: number;
   status: BookingStatus;
   createdAt: string;
@@ -369,11 +371,21 @@ export function BookingsClient() {
                     <Td className="whitespace-nowrap">
                       {formatDateTime(booking.createdAt)}
                     </Td>
-                    <Td
-                      className="whitespace-nowrap text-xs text-slate-500"
-                      title={booking.userId}
-                    >
-                      {booking.userId.slice(0, 8)}…
+                    <Td className="text-xs" title={booking.userId}>
+                      {booking.userName || booking.userEmail ? (
+                        <>
+                          <div className="font-medium text-ink">
+                            {booking.userName ?? "—"}
+                          </div>
+                          <div className="text-slate-500">
+                            {booking.userEmail ?? ""}
+                          </div>
+                        </>
+                      ) : (
+                        <span className="whitespace-nowrap text-slate-500">
+                          {booking.userId.slice(0, 8)}…
+                        </span>
+                      )}
                     </Td>
                   </Tr>
                 );
