@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import {
@@ -15,6 +15,7 @@ import { Select } from "@/components/ui/Select";
 import { getErrorMessages } from "@/lib/api/errors";
 import { formatCurrency } from "@/lib/utils";
 import { getFlightSummary, getFlightTimes, holdFlightSeats } from "../_lib/api";
+import type { FlightTimes } from "../_lib/flightTimes";
 import type {
   FlightBookingSummary,
   PassengerInput,
@@ -33,6 +34,19 @@ interface PassengerForm {
 // so the browser's own time zone cannot shift them.
 function localDateTime(iso: string): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
+}
+
+const zoneLabel = (zone?: string | null) => (zone ? ` (${zone})` : "");
+
+/** Outbound arrival. For round trips the summary's arrivalLocal is the RETURN
+ *  arrival, so the outbound flight's own time is used (hidden until loaded). */
+function outboundArrival(
+  summary: FlightBookingSummary,
+  outFlight: FlightTimes | null,
+): string | null {
+  if (outFlight) return outFlight.arrivalLocal;
+  if (summary.roundTrip) return null;
+  return summary.arrivalLocal ?? summary.arrivalTime;
 }
 
 const MAX_PASSENGERS = 9;
@@ -122,6 +136,34 @@ export function NewBookingClient({
   const [summary, setSummary] = useState<FlightBookingSummary | null>(null);
   const [errors, setErrors] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // Flight info: the extra-bag limit (FLT-08) and each leg's time zone (GEN-06)
+  const [outFlight, setOutFlight] = useState<FlightTimes | null>(null);
+  const [retFlight, setRetFlight] = useState<FlightTimes | null>(null);
+
+  useEffect(() => {
+    let stale = false;
+    if (flightId) {
+      getFlightTimes(flightId)
+        .then((f) => !stale && setOutFlight(f))
+        .catch(() => undefined);
+    }
+    if (returnFlightId) {
+      getFlightTimes(returnFlightId)
+        .then((f) => !stale && setRetFlight(f))
+        .catch(() => undefined);
+    }
+    return () => {
+      stale = true;
+    };
+  }, [flightId, returnFlightId]);
+
+  // Same rule as the backend: no extra bags without a price. null = still loading.
+  const bagRules = outFlight?.extraBaggage;
+  const maxBags = bagRules
+    ? bagRules.pricePerBag != null
+      ? bagRules.maxExtraBags
+      : 0
+    : null;
 
   if (!flightId || !cabinClass) {
     return (
@@ -276,13 +318,32 @@ export function NewBookingClient({
                   </Button>
                 </div>
               ))}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => update(i, { bags: [...p.bags, ""] })}
-              >
-                Add extra bag
-              </Button>
+              {maxBags === 0 ? (
+                <p className="helper-text">
+                  This airline does not offer extra baggage on this flight.
+                </p>
+              ) : (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={maxBags !== null && p.bags.length >= maxBags}
+                    onClick={() => update(i, { bags: [...p.bags, ""] })}
+                  >
+                    Add extra bag
+                  </Button>
+                  {maxBags !== null && (
+                    <p className="helper-text">
+                      Up to {maxBags} extra {maxBags === 1 ? "bag" : "bags"} per
+                      passenger
+                      {bagRules?.pricePerBag != null
+                        ? `, ${formatCurrency(bagRules.pricePerBag)} each`
+                        : ""}
+                      .
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -318,19 +379,31 @@ export function NewBookingClient({
               {summary.origin} → {summary.destination} · {summary.airlineName}{" "}
               {summary.flightNumber}
             </p>
-            {/* GEN-06: show each airport's local time, not the browser time. */}
+            {/* GEN-06: each time is shown in its own airport's local time zone. */}
             <p>
-              Departs {localDateTime(summary.departureLocal ?? summary.departureTime)} · Arrives{" "}
-              {localDateTime(summary.arrivalLocal ?? summary.arrivalTime)}
-              {summary.departureTimeZone ? ` (${summary.departureTimeZone})` : ""}
+              Departs {localDateTime(summary.departureLocal ?? summary.departureTime)}
+              {zoneLabel(summary.departureTimeZone ?? outFlight?.origin.timeZone)}
+              {outboundArrival(summary, outFlight) && (
+                <>
+                  {" "}· Arrives {localDateTime(outboundArrival(summary, outFlight) as string)}
+                  {zoneLabel(
+                    outFlight?.destination.timeZone ??
+                      (summary.roundTrip ? null : summary.arrivalTimeZone),
+                  )}
+                </>
+              )}
             </p>
             {summary.roundTrip && (
               <p>
                 Return flight: {summary.returnFlightNumber} · Departs{" "}
                 {localDateTime(
-                  summary.returnDepartureLocal ?? summary.departureTime,
-                )} · Arrives{" "}
+                  retFlight?.departureLocal ??
+                    summary.returnDepartureLocal ??
+                    summary.departureTime,
+                )}
+                {zoneLabel(retFlight?.origin.timeZone)} · Arrives{" "}
                 {localDateTime(summary.returnArrivalLocal ?? summary.arrivalTime)}
+                {zoneLabel(retFlight?.destination.timeZone ?? summary.arrivalTimeZone)}
               </p>
             )}
             <p>

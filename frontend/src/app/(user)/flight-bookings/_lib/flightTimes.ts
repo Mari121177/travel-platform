@@ -6,6 +6,7 @@ export interface FlightTimes {
   arrivalLocal: string;
   origin: { timeZone: string };
   destination: { timeZone: string };
+  extraBaggage?: { pricePerBag?: number | null; maxExtraBags: number };
 }
 
 export function formatLocal(iso: string): string {

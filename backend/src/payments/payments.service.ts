@@ -738,9 +738,14 @@ export class PaymentsService implements PaymentsPort {
     if (err instanceof HttpException) {
       return err;
     }
+    // Full details go to the server log only; users get a safe message.
     this.logger.error(`Stripe request failed: ${(err as Error).message}`);
+    // Card problems (e.g. "Your card was declined.") are written for users by Stripe.
+    if ((err as { type?: string }).type === 'StripeCardError') {
+      return new BadGatewayException((err as Error).message);
+    }
     return new BadGatewayException(
-      `Payment provider error: ${(err as Error).message}`,
+      'The payment service is not available right now. Please try again in a few minutes.',
     );
   }
 
