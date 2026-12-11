@@ -57,7 +57,7 @@ export class AirlineFlightsService {
     const page = query.page ?? 1;
     const now = new Date();
     const filter: Record<string, any> = {
-      airline: airlineId,
+      airline: new Types.ObjectId(airlineId),
       ...this.statusFilter(query.status, now),
     };
 
@@ -88,7 +88,7 @@ export class AirlineFlightsService {
     await this.assertOwnAirline(airlineId, user);
     if (!isValidObjectId(flightId)) throw new BadRequestException('Invalid flight id');
     const flight = await this.flights
-      .findOne({ _id: flightId, airline: airlineId })
+      .findOne({ _id: flightId, airline: new Types.ObjectId(airlineId) })
       .lean<LeanFlight>();
     if (!flight) throw new NotFoundException('Flight not found');
     const [view] = await this.toViews([flight], new Date());
@@ -125,7 +125,7 @@ export class AirlineFlightsService {
 
   private countStatus(airlineId: string, status: FlightStatus, now: Date) {
     return this.flights.countDocuments({
-      airline: airlineId,
+      airline: new Types.ObjectId(airlineId),
       ...this.statusFilter(status, now),
     });
   }
